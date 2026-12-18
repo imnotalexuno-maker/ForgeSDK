@@ -1,0 +1,4247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Forge Edit — Indev 0.0.01</title>
+<style>
+  @font-face {
+    font-family: 'BuilderSans';
+    src: url('fonts/BuilderSans-Regular.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+
+  :root {
+    --bg: #1B1C1E;
+    --sidebar: #161719;
+    --topbar: #232427;
+    --card: #232527;
+    --card-hover: #2C2E31;
+    --modal-bg: #1F2022;
+    --panel-bg: #27292C;
+    --border: #333538;
+    --active-pill: #0A0A0B;
+    --text: #F2F3F5;
+    --muted: #A0A3A9;
+    --blue: #335FFF;
+    --blue-press: #274CD6;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --grid-cols: 5;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000000;
+    color: var(--text);
+    font-family: 'BuilderSans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  body.reduced-motion * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  body.theme-oled { --bg: #050506; --sidebar: #000000; --topbar: #0B0B0D; --card: #121215; --modal-bg: #0E0E10; --panel-bg: #161619; }
+  body.theme-slate { --bg: #22262E; --sidebar: #1B1E25; --topbar: #292E38; --card: #2B303A; --modal-bg: #242830; --panel-bg: #2D323C; }
+
+  .fps-badge {
+    position: fixed;
+    top: 38px;
+    right: max(12px, env(safe-area-inset-right));
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid #3A3C40;
+    color: #4ADE80;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    z-index: 180;
+    display: none;
+    pointer-events: none;
+  }
+
+  .fps-badge.show { display: block; }
+
+  button, select { font-family: inherit; }
+
+  /* ==================== SPLASH SCREEN (Pure Black Seamless) ==================== */
+  .splash {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+  }
+
+  .splash.hide {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+  }
+
+  #splash-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  .splash-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .splash-logo-wrap {
+    width: 96px;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: splashLogoIn 0.75s var(--ease) both;
+  }
+
+  .splash-logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  @keyframes splashLogoIn {
+    0% { opacity: 0; transform: scale(0.78) translateY(12px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .splash-title {
+    margin: 12px 0 4px;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: #FFFFFF;
+    animation: splashTextIn 0.65s var(--ease) 0.2s both;
+  }
+
+  .splash-sub {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #7A7D82;
+    margin: 0 0 22px;
+    animation: splashTextIn 0.65s var(--ease) 0.32s both;
+  }
+
+  @keyframes splashTextIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .splash-bar {
+    width: 160px;
+    height: 3px;
+    background: #1E1F21;
+    border-radius: 99px;
+    overflow: hidden;
+    animation: splashTextIn 0.5s var(--ease) 0.4s both;
+  }
+
+  .splash-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: #FFFFFF;
+    border-radius: 99px;
+    animation: splashLoad 1.45s var(--ease) 0.42s forwards;
+  }
+
+  @keyframes splashLoad {
+    0% { width: 0%; }
+    60% { width: 75%; }
+    100% { width: 100%; }
+  }
+
+  /* ==================== INTERACTIVE 3D SIGN-IN SCREEN ==================== */
+  .signin-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 220;
+    background: #0B0D12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+  }
+
+  .signin-screen.hide {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+  }
+
+  #wave-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .signin-card {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: stretch;
+    width: auto;
+    max-width: 90vw;
+    background: rgba(18, 19, 22, 0.95);
+    border: 1px solid #2A2C31;
+    border-radius: 10px;
+    padding: 18px 20px 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(8px);
+  }
+
+  .signin-left {
+    width: 220px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .signin-qr-panel {
+    width: 0;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    margin-left: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #17181B;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: width 0.45s var(--ease), max-height 0.45s var(--ease), opacity 0.35s var(--ease), margin-left 0.45s var(--ease), padding 0.4s var(--ease), border-color 0.35s;
+  }
+
+  .signin-card.expanded .signin-qr-panel {
+    width: 224px;
+    max-height: 250px;
+    opacity: 1;
+    margin-left: 18px;
+    padding: 14px;
+    border-color: #2A2C31;
+  }
+
+  .signin-loading {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 340px;
+    height: 190px;
+    gap: 12px;
+  }
+
+  .signin-card.loading .signin-left,
+  .signin-card.loading .signin-qr-panel {
+    display: none;
+  }
+
+  .signin-card.loading .signin-loading {
+    display: flex;
+    animation: tabEnter 0.25s var(--ease) both;
+  }
+
+  .spinner {
+    width: 26px;
+    height: 26px;
+    border: 2.5px solid rgba(255, 255, 255, 0.18);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .signin-loading-text {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #E2E4E8;
+    margin: 0;
+  }
+
+  .qr-title { font-size: 13px; font-weight: 700; color: #FFFFFF; margin: 0 0 4px 0; }
+  .qr-desc { font-size: 10px; color: #9DA0A7; line-height: 1.4; margin: 0 0 10px 0; }
+  .qr-box {
+    background: #202226;
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .qr-img {
+    width: 78px;
+    height: 78px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    padding: 4px;
+    display: block;
+  }
+  .qr-code-row {
+    width: 100%;
+    border-top: 1px solid #2F3136;
+    padding-top: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #FFFFFF;
+  }
+  .qr-regen {
+    background: none;
+    border: none;
+    color: #9DA0A7;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+
+  .rbx-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin-bottom: 26px;
+    letter-spacing: -0.3px;
+  }
+
+  .rbx-brand span.light {
+    font-weight: 400;
+    color: #E2E4E8;
+  }
+
+  .signin-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0 0 4px 0;
+  }
+
+  .signin-sub {
+    font-size: 12.5px;
+    color: #A0A3A9;
+    margin: 0 0 18px 0;
+  }
+
+  .signin-btn {
+    width: 100%;
+    background: var(--blue);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.18s var(--ease), transform 0.15s;
+  }
+
+  .signin-btn:active {
+    background: var(--blue-press);
+    transform: scale(0.98);
+  }
+
+  .signin-create {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #C4C6CB;
+  }
+
+  .signin-create a {
+    color: #FFFFFF;
+    text-decoration: underline;
+    font-weight: 600;
+  }
+
+  /* Take a quick tour Hero Banner (Image 2 style) */
+  .tour-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    background: #1E2024;
+    border: 1px solid #2E3035;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+
+  .tour-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: none;
+    border: none;
+    color: #9A9DA4;
+    font-size: 15px;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  .tour-left {
+    max-width: 48%;
+    z-index: 2;
+  }
+
+  .tour-title {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+    color: #FFFFFF;
+  }
+
+  .tour-desc {
+    font-size: 12px;
+    color: #B4B7BD;
+    line-height: 1.45;
+    margin: 0 0 14px 0;
+  }
+
+  .tour-btn {
+    background: var(--blue);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tour-btn:active { background: var(--blue-press); }
+
+  .tour-collage {
+    position: relative;
+    width: 260px;
+    height: 122px;
+    flex-shrink: 0;
+  }
+
+  .tour-img {
+    position: absolute;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .tour-img.i1 { width: 105px; height: 74px; left: 0; bottom: 4px; transform: rotate(-7deg); z-index: 2; }
+  .tour-img.i2 { width: 98px; height: 72px; left: 76px; top: 4px; transform: rotate(9deg); z-index: 3; }
+  .tour-img.i3 { width: 132px; height: 94px; right: 0; top: 10px; transform: rotate(11deg); z-index: 1; }
+
+  .signin-links {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 22px;
+    font-size: 11px;
+    color: #9A9DA4;
+  }
+
+  .signin-links button {
+    background: none;
+    border: none;
+    color: #9A9DA4;
+    text-decoration: underline;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .grid-sheet-wrap {
+    margin-top: 10px;
+    background: #16171A;
+    border: 1px solid #35373B;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  #grid-canvas {
+    width: 100%;
+    height: 148px;
+    display: block;
+    touch-action: none;
+  }
+
+  /* ==================== MAIN APP ==================== */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+    background: var(--bg);
+  }
+
+  .topbar {
+    height: 32px;
+    background: var(--topbar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .topbar-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 5px;
+    transition: background 0.18s var(--ease), color 0.18s var(--ease);
+  }
+
+  .topbar-btn:active {
+    background: rgba(255,255,255,0.09);
+    color: var(--text);
+  }
+
+  .version-tag {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .sidebar {
+    width: calc(184px + env(safe-area-inset-left));
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 14px 12px 14px max(12px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .btn-new-exp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    text-align: left;
+    transition: background 0.18s var(--ease), transform 0.15s var(--ease);
+  }
+
+  .btn-new-exp:active {
+    background: rgba(255,255,255,0.07);
+    transform: scale(0.97);
+  }
+
+  .plus-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--blue);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #C7C9CE;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+  }
+
+  .nav-item.active {
+    background: var(--active-pill);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+
+  .nav-item:active { transform: scale(0.98); }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px max(24px, env(safe-area-inset-right)) 28px 24px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-view { display: none; }
+  .tab-view.active {
+    display: block;
+    animation: tabEnter 0.28s var(--ease) both;
+  }
+
+  @keyframes tabEnter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .filter-pill {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+  }
+
+  .filter-pill.active {
+    background: var(--active-pill);
+    color: #FFFFFF;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .page-title { font-size: 21px; font-weight: 700; margin: 0 0 14px 0; letter-spacing: -0.3px; }
+  .section-title { font-size: 18px; font-weight: 700; margin: 0; }
+  .section-sub { font-size: 12.5px; color: var(--muted); margin: -6px 0 14px 0; }
+
+  .btn-see-all {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .template-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: background 0.2s var(--ease), transform 0.18s var(--ease), border-color 0.2s var(--ease);
+    animation: cardFade 0.3s var(--ease) both;
+  }
+
+  .template-card:active {
+    background: var(--card-hover);
+    border-color: #4A4D52;
+    transform: scale(0.96);
+  }
+
+  @keyframes cardFade {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .template-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #141517;
+  }
+
+  .template-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .template-thumb svg { width: 100%; height: 100%; display: block; }
+
+  .template-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .empty-box {
+    background: #1E1F21;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 26px 18px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .empty-title { font-size: 14px; font-weight: 600; margin: 0 0 4px 0; }
+  .empty-desc { font-size: 12px; color: var(--muted); margin: 0; }
+
+  /* ==================== NEUTRAL GRAY ROBLOX POPUPS (Image 1 Style) ==================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 260;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s var(--ease);
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-card {
+    width: 90vw;
+    max-width: 440px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--modal-bg);
+    border: 1px solid #323437;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    transform: translateY(12px) scale(0.96);
+    transition: transform 0.26s var(--ease);
+    overflow: hidden;
+  }
+
+  .modal-card.compact { max-width: 400px; }
+
+  .modal-backdrop.open .modal-card {
+    transform: translateY(0) scale(1);
+  }
+
+  /* Header matching Image 1: left title, right close X */
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid #2D2F32;
+    flex-shrink: 0;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    color: #FFFFFF;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: #D5D7DB;
+    font-size: 18px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .modal-close:active { background: rgba(255,255,255,0.08); }
+
+  .modal-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .info-panel {
+    background: var(--panel-bg);
+    border: 1px solid #3A3C40;
+    border-radius: 10px;
+    padding: 12px 14px;
+    overflow-y: auto;
+    max-height: 40vh;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .info-block { margin-bottom: 12px; }
+  .info-block:last-child { margin-bottom: 0; }
+  .info-heading { font-size: 12.5px; font-weight: 700; color: #FFFFFF; margin: 0 0 4px 0; }
+  .info-text { font-size: 11.2px; color: #C4C6CB; line-height: 1.5; margin: 0; }
+  .roadmap-list { margin: 4px 0 0 0; padding-left: 16px; font-size: 11px; color: #C4C6CB; line-height: 1.52; }
+
+  .checks { display: flex; flex-direction: column; gap: 6px; }
+
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 11px;
+    color: #DCDEE2;
+    line-height: 1.35;
+  }
+
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid #5A5D62;
+    background: #1B1C1E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+  }
+
+  .check-row.checked .check-box { background: var(--blue); border-color: var(--blue); }
+  .check-box svg { opacity: 0; transform: scale(0.6); transition: opacity 0.15s, transform 0.18s var(--ease); }
+  .check-row.checked .check-box svg { opacity: 1; transform: scale(1); }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s var(--ease), opacity 0.2s, transform 0.15s;
+  }
+
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary:not(:disabled):active { background: var(--blue-press); transform: scale(0.98); }
+
+  /* Neutral Gray Coming Soon Box (Image 1 style) */
+  .soon-box {
+    background: var(--panel-bg);
+    border: 1px solid #4A4C50;
+    border-radius: 10px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .soon-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: #333538;
+    border: 1px solid #47494D;
+    color: #E2E4E8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .soon-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #D5D7DB;
+    background: #35373B;
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin-bottom: 5px;
+  }
+
+  .soon-title { font-size: 13.5px; font-weight: 700; margin: 0 0 4px 0; color: #FFFFFF; }
+  .soon-desc { font-size: 12px; color: #B8BAC0; line-height: 1.45; margin: 0; }
+  .auth-choice {
+    background: var(--panel-bg);
+    border: 1px solid #3D3F44;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--text);
+    transition: background 0.18s var(--ease), border-color 0.18s, transform 0.15s;
+  }
+  .auth-choice:active { background: #32343A; transform: scale(0.98); }
+  .auth-choice-title { font-size: 13.5px; font-weight: 700; margin: 0 0 2px 0; color: #FFF; }
+  .auth-choice-desc { font-size: 11.5px; color: #B4B7BD; margin: 0; line-height: 1.4; }
+  .oauth-input {
+    width: 100%;
+    background: #18191B;
+    border: 1px solid #44474D;
+    border-radius: 8px;
+    padding: 9px 11px;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .oauth-input:focus { border-color: var(--blue); }
+  .mode-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: #2C2E33;
+    color: #C4C7CE;
+  }
+  .mode-pill.online { background: rgba(51, 95, 255, 0.22); color: #8AB4FF; }
+
+  .user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #2C2E33;
+    border: 1px solid #3D4046;
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px 2px 4px;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  .user-chip:active { background: #383B42; }
+  .user-chip img {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #1A1B1E;
+  }
+  .profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--panel-bg);
+    border: 1px solid #3A3C40;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .profile-hero img {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #18191C;
+    border: 2px solid #4A4D55;
+    flex-shrink: 0;
+  }
+  .profile-name { font-size: 16px; font-weight: 800; color: #FFF; margin: 0 0 2px 0; }
+  .profile-handle { font-size: 12px; color: var(--muted); margin: 0 0 4px 0; }
+  .profile-id { font-size: 11px; color: #8A8E96; margin: 0; }
+
+  /* ==================== NEXT-GEN ROBLOX STUDIO WORKSPACE (Indev 0.0.04) ==================== */
+  .studio-view {
+    position: fixed;
+    inset: 0;
+    z-index: 240;
+    background: #1B1C1E;
+    display: none;
+    flex-direction: column;
+  }
+  .studio-view.open { display: flex; }
+
+  .studio-loading {
+    position: absolute;
+    inset: 0;
+    background: #16181C;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: opacity 0.4s var(--ease);
+  }
+  .studio-loading.hide { opacity: 0; pointer-events: none; }
+  .studio-load-title { font-size: 16px; font-weight: 700; color: #FFF; margin: 0; }
+  .studio-load-sub { font-size: 12px; color: var(--muted); margin: 0; }
+
+  /* Ribbon Row 1: Compact Next-Gen Studio */
+  .st-ribbon-top {
+    height: 28px;
+    background: #1D1E21;
+    border-bottom: 1px solid #2D2F33;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    flex-shrink: 0;
+  }
+  .st-row-g { display: flex; align-items: center; gap: 3px; }
+  .st-tab {
+    background: none; border: none; color: #A6A9B0; font-size: 10.5px; font-weight: 600;
+    padding: 3px 8px; border-radius: 5px; cursor: pointer; position: relative;
+  }
+  .st-tab.active { background: #313338; color: #FFFFFF; }
+  .st-collab {
+    background: #FFFFFF; color: #111214; border: none; border-radius: 5px;
+    padding: 2px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Ribbon Row 2: Compact Studio Tools (fits everything cleanly) */
+  .st-ribbon-tools {
+    height: 40px;
+    background: #25272A;
+    border-bottom: 1px solid #323438;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .st-ribbon-tools::-webkit-scrollbar { display: none; }
+  .st-tool {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; min-width: 38px; height: 34px; padding: 2px 4px;
+    background: transparent; border: 1px solid transparent; border-radius: 5px;
+    color: #D2D5DC; font-size: 8.5px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  }
+  .st-tool.active { background: #36393F; border-color: #4A4E57; color: #FFFFFF; }
+  .st-tool:active { background: #3E4148; }
+  .st-snap-col {
+    display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; margin: 0 2px;
+  }
+  .st-snap-row {
+    display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: #D2D5DC;
+  }
+  .st-chk-white {
+    width: 11px; height: 11px; border-radius: 2px; background: #FFFFFF; color: #111214;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 900;
+  }
+  .st-snap-in {
+    width: 48px; background: #1B1C1F; border: 1px solid #383B42; border-radius: 3px;
+    color: #FFF; font-size: 8.5px; padding: 1px 3px; text-align: center; outline: none;
+  }
+
+  /* Notifications Popover + Dot */
+  .notif-dot {
+    position: absolute; top: 2px; right: 4px;
+    width: 6px; height: 6px; border-radius: 50%; background: #3B82F6;
+  }
+  .notif-pop {
+    position: fixed; top: 32px; right: max(12px, env(safe-area-inset-right));
+    width: 265px; background: #1E1F22; border: 1px solid #35373C; border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.75); z-index: 270;
+    display: none; flex-direction: column; overflow: hidden;
+  }
+  .notif-pop.open { display: flex; animation: tabEnter 0.2s var(--ease) both; }
+  .notif-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 11px; border-bottom: 1px solid #2E3035; font-size: 11.5px; font-weight: 700;
+  }
+  .notif-list { max-height: 200px; overflow-y: auto; }
+  .notif-item { padding: 8px 11px; border-bottom: 1px solid #292B30; font-size: 11px; }
+  .notif-item-t { font-weight: 700; color: #FFF; margin: 0 0 2px 0; }
+  .notif-item-d { color: #9DA0A7; margin: 0; line-height: 1.35; }
+  .st-toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(10px);
+    background: #232529; border: 1px solid #3C3F46; color: #FFF;
+    padding: 6px 14px; border-radius: 7px; font-size: 11px; font-weight: 600;
+    z-index: 275; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+  }
+  .st-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .st-assistant-strip {
+    width: 22px;
+    background: #1B1C1E;
+    border-left: 1px solid #323438;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .st-assistant-label {
+    writing-mode: vertical-rl;
+    font-size: 10px;
+    font-weight: 600;
+    color: #9FA3AC;
+    letter-spacing: 0.4px;
+  }
+  .tb-tabs {
+    display: flex;
+    border-bottom: 1px solid #323438;
+    background: #1B1C1E;
+  }
+  .tb-tab {
+    flex: 1;
+    height: 28px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #9A9DA4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .tb-tab.active {
+    color: #FFFFFF;
+    border-bottom-color: #00A2FF;
+    background: #232528;
+  }
+
+  .st-div { width: 1px; height: 28px; background: #34363B; margin: 0 4px; flex-shrink: 0; }
+
+  /* Main 3-Column Body */
+  .st-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Left Toolbox Dock */
+  .st-toolbox {
+    width: 148px;
+    background: #1E1F22;
+    border-right: 1px solid #323438;
+    display: none;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .st-toolbox.open { display: flex; }
+
+  /* Center Viewport Column */
+  .st-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .st-place-tabs {
+    height: 24px;
+    background: #1B1C1E;
+    border-bottom: 1px solid #2E3034;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 11px;
+    color: #D2D5DC;
+  }
+  .st-place-tab {
+    background: #282A2E;
+    padding: 2px 10px;
+    border-radius: 4px 4px 0 0;
+    font-weight: 600;
+  }
+  .viewport-wrap { position: relative; flex: 1; overflow: hidden; }
+  #gl-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* Right Explorer + Properties Dock */
+  .st-right-dock {
+    width: 162px;
+    background: #1E1F22;
+    border-left: 1px solid #323438;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .st-right-dock.hidden { display: none; }
+  .st-pane { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .st-pane.hidden { display: none; }
+  .st-pane-hdr {
+    height: 24px;
+    background: #27292D;
+    border-bottom: 1px solid #34363B;
+    border-top: 1px solid #34363B;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #E4E6EB;
+    flex-shrink: 0;
+  }
+  .st-search {
+    margin: 5px 6px;
+    background: #16171A;
+    border: 1px solid #34363B;
+    border-radius: 5px;
+    padding: 4px 7px;
+    color: #FFF;
+    font-size: 11px;
+    outline: none;
+  }
+  .st-tree { flex: 1; overflow-y: auto; padding: 2px 4px 8px; }
+  .st-node {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 6px; border-radius: 4px; font-size: 11.5px; color: #D4D7DD;
+    cursor: pointer;
+  }
+  .st-node.child { padding-left: 20px; }
+  .st-node.selected { background: #2D4A8A; color: #FFFFFF; font-weight: 600; }
+
+  .st-props { flex: 1; overflow-y: auto; padding: 6px 8px; font-size: 11px; }
+  .st-prop-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 0; border-bottom: 1px solid #2A2C30;
+  }
+  .st-prop-in {
+    width: 100px; background: #151618; border: 1px solid #383B42; border-radius: 4px;
+    color: #FFF; font-size: 11px; padding: 2px 5px; outline: none;
+  }
+
+  /* Bottom Command Bar */
+  .st-cmd-bar {
+    height: 22px;
+    background: #1A1B1D;
+    border-top: 1px solid #2E3034;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+    font-size: 10.5px;
+    color: #8E929B;
+    flex-shrink: 0;
+  }
+
+  /* Touch Flight Controls Overlay */
+  .vp-joy {
+    position: absolute; left: 16px; bottom: 16px;
+    width: 88px; height: 88px; border-radius: 50%;
+    background: rgba(20, 22, 26, 0.5); border: 1.5px solid rgba(255, 255, 255, 0.22);
+    touch-action: none; z-index: 6;
+  }
+  .vp-joy-knob {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    position: absolute; left: 27px; top: 27px; pointer-events: none;
+  }
+  .vp-elev {
+    position: absolute; right: 16px; bottom: 16px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 6;
+  }
+  .vp-elev-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: rgba(20, 22, 26, 0.62); border: 1.5px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; touch-action: none;
+  }
+  .vp-elev-btn:active { background: rgba(51, 95, 255, 0.6); }
+
+  .gizmo-bar {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(24, 26, 30, 0.88); border: 1px solid #3B3E46; border-radius: 8px;
+    padding: 4px 6px; display: none; align-items: center; gap: 4px; z-index: 8;
+    backdrop-filter: blur(4px);
+  }
+  .gizmo-bar.show { display: flex; }
+  .gz-btn {
+    border: none; border-radius: 5px; padding: 4px 7px; font-size: 10px; font-weight: 800;
+    color: #FFF; cursor: pointer;
+  }
+  .gz-x { background: #DC2626; }
+  .gz-y { background: #16A34A; }
+  .gz-z { background: #2563EB; }
+  .gz-lbl { font-size: 10px; font-weight: 700; color: #D2D5DC; padding: 0 4px; }
+
+  .mat-pop {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    background: #1E1F22; border: 1px solid #383B42; border-radius: 10px;
+    padding: 8px; display: none; gap: 6px; flex-wrap: wrap; width: 260px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.75); z-index: 270;
+  }
+  .mat-pop.open { display: flex; }
+  .mat-chip {
+    background: #2A2C31; border: 1px solid #3E4149; color: #FFF; border-radius: 6px;
+    padding: 5px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+  }
+  .mat-chip:active { background: var(--blue); }
+
+  /* Top Dropdown Menus (Exact 2026 Roblox Studio) */
+  .menu-wrap { position: relative; }
+  .menu-drop {
+    position: absolute; top: 28px; left: 0; min-width: 215px;
+    background: #1F2024; border: 1px solid #35373E; border-radius: 9px;
+    padding: 5px 0; box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    display: none; flex-direction: column; z-index: 260;
+  }
+  .menu-drop.open { display: flex; animation: tabEnter 0.16s var(--ease) both; }
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: none; border: none; color: #E4E6EB; font-size: 11.5px; font-weight: 500;
+    padding: 7px 13px; text-align: left; cursor: pointer; text-decoration: none;
+  }
+  .menu-item:active { background: #2D3038; }
+  .menu-kbd { font-size: 10px; color: #8E929B; background: #2A2C32; padding: 1px 5px; border-radius: 4px; }
+  .menu-sep { height: 1px; background: #303238; margin: 4px 0; }
+
+  /* Smooth Collapsible Sidebar + iOS Window Dots */
+  .sidebar {
+    transition: width 0.28s var(--ease), padding 0.28s var(--ease);
+  }
+  .sidebar.collapsed {
+    width: calc(56px + env(safe-area-inset-left));
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: 8px;
+    align-items: center;
+  }
+  .sidebar.collapsed .sb-text { display: none; }
+  .sidebar.collapsed .nav-item,
+  .sidebar.collapsed .btn-new-exp,
+  .sidebar.collapsed .sb-header,
+  .sidebar.collapsed .sb-user {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+    width: 38px;
+  }
+  .white-mark { filter: brightness(0) invert(1); display: block; object-fit: contain; }
+
+  .ios-dots { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; }
+  .ios-dot { width: 9px; height: 9px; border-radius: 50%; display: block; }
+  .ios-dot.r { background: #FF5F57; }
+  .ios-dot.y { background: #FEBC2E; }
+  .ios-dot.g { background: #28C840; }
+
+  /* Experiences & Recents 2026 Search Header */
+  .page-hdr-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    margin-bottom: 12px;
+  }
+  .pill-search {
+    flex: 1; max-width: 280px; background: #16171A; border: 1px solid #32343A;
+    border-radius: 99px; padding: 6px 13px; color: #FFF; font-size: 12px; outline: none;
+  }
+  .pill-search:focus { border-color: #555966; }
+
+  /* Exact Studio Settings Dialog Window (Image 7) */
+  .st-cfg-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+    z-index: 265; display: flex; align-items: center; justify-content: center; padding: 14px;
+    opacity: 0; pointer-events: none; transition: opacity 0.24s var(--ease);
+  }
+  .st-cfg-backdrop.open { opacity: 1; pointer-events: auto; }
+  .st-cfg-win {
+    width: 92vw; max-width: 680px; height: 86vh; background: #222428;
+    border: 1px solid #3A3D45; border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+    transform: scale(0.95) translateY(10px); transition: transform 0.26s var(--ease);
+  }
+  .st-cfg-backdrop.open .st-cfg-win { transform: scale(1) translateY(0); }
+  .st-cfg-titlebar {
+    height: 34px; background: #FFFFFF; border-bottom: 1px solid #D5D7DC;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0;
+  }
+  .st-cfg-searchbar {
+    padding: 6px 10px; background: #26282D; border-bottom: 1px solid #34373E; flex-shrink: 0;
+  }
+  .st-cfg-searchbar input {
+    width: 100%; background: #191B1E; border: 1px solid #3A3D45; border-radius: 5px;
+    padding: 5px 10px; color: #FFF; font-size: 12px; outline: none;
+  }
+  .st-cfg-body { flex: 1; display: flex; min-height: 0; }
+  .st-cfg-cats {
+    width: 155px; background: #1E2024; border-right: 1px solid #32353C;
+    overflow-y: auto; flex-shrink: 0; padding: 4px 0;
+  }
+  .st-cfg-cat {
+    width: 100%; background: none; border: none; color: #D2D5DC; font-size: 12px;
+    padding: 8px 12px; text-align: left; cursor: pointer; display: block;
+  }
+  .st-cfg-cat.active { background: #1D3A7A; color: #FFFFFF; font-weight: 700; }
+  .st-cfg-list { flex: 1; overflow-y: auto; background: #1B1D20; }
+  .st-cfg-grp {
+    background: #27292E; padding: 6px 12px; font-size: 11.5px; font-weight: 700;
+    color: #FFFFFF; border-bottom: 1px solid #32353C;
+  }
+  .st-cfg-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 14px; border-bottom: 1px solid #26282D; font-size: 11.5px; color: #D8DBE2;
+  }
+  .st-cfg-foot {
+    height: 40px; background: #1E2024; border-top: 1px solid #32353C;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0;
+  }
+
+  .sb-header { display: flex; align-items: center; gap: 8px; padding: 4px 8px 10px; }
+  .sb-user {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px 12px;
+    cursor: pointer; border-radius: 7px;
+  }
+  .sb-user:active { background: rgba(255,255,255,0.06); }
+  .sb-user img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #000; }
+  .sb-user span { font-size: 12.5px; font-weight: 700; color: #FFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-footer { margin-top: auto; padding-top: 8px; border-top: 1px solid #26282D; display: flex; flex-direction: column; gap: 3px; }
+
+  /* 2026 Yellow Info Banner */
+  .announce-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.35);
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 11.5px;
+  }
+  .welcome-title { font-size: 20px; font-weight: 800; color: #FFF; margin: 0 0 12px 0; letter-spacing: -0.3px; }
+
+  /* White active pills (2026 Studio style) */
+  .pill-white {
+    background: #25272C; border: none; color: #C4C7CE; font-size: 11.5px; font-weight: 600;
+    padding: 5px 12px; border-radius: 99px; cursor: pointer;
+  }
+  .pill-white.active { background: #FFFFFF; color: #111214; }
+  .seg-group {
+    display: inline-flex; background: #16171A; border: 1px solid #32353B; border-radius: 7px; padding: 2px; gap: 2px;
+  }
+  .seg-btn {
+    background: none; border: none; color: #9DA0A7; font-size: 11px; font-weight: 600;
+    padding: 4px 9px; border-radius: 5px; cursor: pointer;
+  }
+  .seg-btn.active { background: #363941; color: #FFFFFF; }
+  .perm-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 4px; border-bottom: 1px solid #2A2C32;
+  }
+  .perm-title { font-size: 12px; font-weight: 600; color: #E4E6EB; margin: 0 0 2px 0; }
+  .perm-scope { font-size: 10.5px; color: #8B8F99; margin: 0; font-family: monospace; }
+  .perm-checks { display: flex; gap: 22px; padding-right: 10px; }
+  .disc-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+  }
+  .disc-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 7px;
+    text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 6px;
+    transition: background 0.18s, transform 0.15s;
+  }
+  .disc-card:active { background: var(--card-hover); transform: scale(0.97); }
+  .disc-thumb {
+    width: 100%; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px;
+  }
+  .disc-t { font-size: 11.5px; font-weight: 700; color: #FFF; margin: 0; }
+  .disc-d { font-size: 9.8px; color: #9BA1AE; margin: 0; line-height: 1.35; }
+
+  .mcp-card {
+    background: #1E1F23; border: 1px solid #2F3138; border-radius: 10px; padding: 14px;
+  }
+  .mcp-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid #2B2D33; font-size: 12px; color: #E2E4E8;
+  }
+  .mcp-row:last-child { border-bottom: none; }
+  .st-icon-img { width: 17px; height: 17px; object-fit: contain; display: block; }
+
+  .soon-foot { font-size: 11px; color: #8A8D93; text-align: center; margin: -4px 0 0 0; }
+
+  /* ==================== ROBLOX-STYLE SETTINGS OVERLAY (Image 2) ==================== */
+  .settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    display: flex;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s var(--ease);
+  }
+
+  .settings-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .settings-sidebar {
+    width: calc(272px + env(safe-area-inset-left));
+    background: #232527;
+    border-right: 1px solid #35373A;
+    padding: 14px 16px 14px max(12px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-28px);
+    transition: transform 0.28s var(--ease);
+  }
+
+  .settings-overlay.open .settings-sidebar {
+    transform: translateX(0);
+  }
+
+  .settings-top-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .settings-x-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #111214;
+    border: none;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .settings-x-btn:active { opacity: 0.85; }
+
+  .settings-brand {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .settings-brand img {
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #000;
+    border: 1px solid #3A3C40;
+    flex-shrink: 0;
+  }
+
+  .settings-gear-box {
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    background: #2F3136;
+    border: 1px solid #42454A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #E6E8EC;
+    flex-shrink: 0;
+  }
+
+  .s-range {
+    width: 120px;
+    accent-color: var(--blue);
+  }
+
+  .ctrl-preview {
+    background: #1B1C1E;
+    border: 1px solid #35373B;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .joy-pad {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #26282B;
+    border: 1.5px solid #45484E;
+    position: relative;
+    touch-action: none;
+    flex-shrink: 0;
+  }
+
+  .joy-knob {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    position: absolute;
+    left: 24px;
+    top: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+
+  .ctrl-tools {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-tool-btn {
+    background: #2B2D31;
+    border: 1px solid #404349;
+    color: #E2E4E8;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ctrl-tool-btn.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #FFF;
+  }
+
+  .settings-brand-title { font-size: 17px; font-weight: 800; margin: 2px 0 0 0; color: #FFF; }
+  .settings-brand-sub { font-size: 11.5px; color: var(--muted); margin: 3px 0 0 0; }
+
+  .settings-menu {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding-left: 36px;
+  }
+
+  .s-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: none;
+    border: none;
+    border-bottom: 1px solid #323437;
+    color: #E2E4E8;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 12px 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s, color 0.16s;
+  }
+
+  .s-nav-item.active {
+    background: #303236;
+    color: #FFFFFF;
+    border-radius: 6px;
+    border-bottom-color: transparent;
+  }
+
+  .settings-bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-left: 36px;
+  }
+
+  .settings-more-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1.5px solid #5A5D62;
+    color: #FFFFFF;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .settings-leave {
+    flex: 1;
+    height: 36px;
+    background: #FFFFFF;
+    color: #111214;
+    border: none;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .settings-leave-key {
+    font-size: 10.5px;
+    font-weight: 700;
+    border: 1.5px solid #6E7177;
+    color: #3A3C40;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .settings-leave:active { opacity: 0.85; }
+
+  /* Right Settings Content Area (fills the empty right side of Image 2) */
+  .settings-panel {
+    flex: 1;
+    background: rgba(24, 25, 27, 0.94);
+    padding: 20px max(26px, env(safe-area-inset-right)) 24px 26px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .s-section { display: none; }
+  .s-section.active { display: block; animation: tabEnter 0.24s var(--ease) both; }
+
+  .s-title { font-size: 19px; font-weight: 700; margin: 0 0 14px 0; }
+
+  .s-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: #232527;
+    border: 1px solid #333538;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+
+  .s-row-label { font-size: 13px; font-weight: 600; color: #FFF; margin: 0 0 2px 0; }
+  .s-row-desc { font-size: 11.5px; color: var(--muted); margin: 0; }
+
+  .s-select {
+    background: #18191B;
+    color: #FFF;
+    border: 1px solid #45474B;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .toggle {
+    width: 42px;
+    height: 24px;
+    border-radius: 99px;
+    background: #3A3C40;
+    border: none;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s var(--ease);
+    flex-shrink: 0;
+  }
+
+  .toggle.on { background: var(--blue); }
+
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 0.2s var(--ease);
+  }
+
+  .toggle.on::after { transform: translateX(18px); }
+</style>
+</head>
+<body>
+
+<!-- Live FPS Counter Badge -->
+<div class="fps-badge" id="fps-badge">60 FPS</div>
+
+<!-- Cinematic Startup Splash with Floating 3D Objects -->
+<div class="splash" id="splash">
+  <canvas id="splash-canvas"></canvas>
+  <div class="splash-inner">
+    <div class="splash-logo-wrap">
+      <img src="icon.jpg" alt="Forge Edit" />
+    </div>
+    <h1 class="splash-title">Forge Edit</h1>
+    <p class="splash-sub">Indev 0.0.06 · Mobile Studio</p>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
+</div>
+
+<!-- Interactive 3D Wave + Floating Objects Sign-In Screen -->
+<div class="signin-screen" id="signin-screen">
+  <canvas id="wave-canvas"></canvas>
+  <div class="signin-card" id="signin-card">
+    <div class="signin-left">
+      <div class="rbx-brand">
+        <img src="roblox-logo.png" alt="ROBLOX" style="width:104px; height:22px; object-fit:cover; display:block;" />
+        <span class="light">Studio</span>
+      </div>
+      <h2 class="signin-title">Sign in</h2>
+      <p class="signin-sub">Jump back into your experiences</p>
+      <button class="signin-btn" onclick="startSignInFlow()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        <span>Sign in</span>
+      </button>
+      <p class="signin-create">Don't have an account? <a href="https://www.roblox.com/signup" onclick="markCreateOne()">Create one</a></p>
+      <div class="signin-links">
+        <button onclick="openInfoModal(true)">Terms</button>
+        <button onclick="openInfoModal(true)">Privacy</button>
+      </div>
+    </div>
+
+    <!-- Slides out when returning from Create one -->
+    <div class="signin-qr-panel">
+      <h3 class="qr-title">Use another device</h3>
+      <p class="qr-desc">Scan this QR code on another device to quickly sign in. Or on your signed in device, go to More &gt; Quick sign in and enter the code.</p>
+      <div class="qr-box">
+        <img class="qr-img" src="qr-studio.png" alt="Roblox Studio QR" />
+        <div class="qr-code-row">
+          <span id="random-code">JXG-KIF</span>
+          <button class="qr-regen" title="Nuevo código" onclick="regenCode()">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini Loading Card ("Signing you in...") -->
+    <div class="signin-loading">
+      <div class="spinner"></div>
+      <p class="signin-loading-text">Signing you in...</p>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- Top Bar (Exact 2026 Roblox Studio, NO traffic light dots) -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <img class="white-mark" src="studio-mark.png" alt="Studio" style="width:15px;height:15px;" />
+      <div class="menu-wrap">
+        <button class="topbar-btn" onclick="toggleTopMenu('m-file', event)">Archivo</button>
+        <div class="menu-drop" id="m-file">
+          <button class="menu-item" onclick="closeTopMenus(); open3DPlace('Baseplate','baseplate')"><span>Nuevo</span><span class="menu-kbd">Control+N</span></button>
+          <button class="menu-item" onclick="closeTopMenus(); openSoon('Abrir de un archivo','Importar archivos .rbxlx llegará en Fase 4.','Fase 4')"><span>Abrir de un archivo</span><span class="menu-kbd">Control+O</span></button>
+          <button class="menu-item" onclick="closeTopMenus(); switchTab('experiences')"><span>Abrir de Roblox</span><span class="menu-kbd">Ctrl+Mayús+O</span></button>
+          <button class="menu-item" onclick="closeTopMenus(); switchTab('recents')"><span>Recent</span><span>›</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeTopMenus(); openStudioConfig()"><span>Configuración de Studio</span><span class="menu-kbd">Alt+S</span></button>
+          <button class="menu-item" onclick="closeTopMenus(); openSettings()"><span>Funciones beta / Ajustes</span></button>
+          <button class="menu-item" onclick="closeTopMenus(); openSoon('Personalizar atajos','Atajos personalizados en desarrollo.','Fase 6')"><span>Personalizar atajos</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeTopMenus(); openSoon('Guardados automáticos','Carpeta local de autoguardado en Fase 4.','Fase 4')"><span>Abrir guardados automáticos</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeTopMenus(); openInfoModal(false)"><span>Sobre Roblox Studio</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeTopMenus(); signOutToLogin()"><span>Salir</span></button>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button class="topbar-btn" onclick="toggleTopMenu('m-plugins', event)">Plugins</button>
+        <div class="menu-drop" id="m-plugins">
+          <button class="menu-item" onclick="closeTopMenus(); openSoon('Gestionar plugins','Soporte de plugins en Fase 6.','Fase 6')"><span>Gestionar plugins</span></button>
+          <button class="menu-item" onclick="closeTopMenus(); openSoon('Carpeta de plugins','Directorio local de plugins en Fase 6.','Fase 6')"><span>Carpeta de plugins</span></button>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button class="topbar-btn" onclick="toggleTopMenu('m-help', event)">Ayuda</button>
+        <div class="menu-drop" id="m-help">
+          <a class="menu-item" href="https://create.roblox.com/docs" onclick="closeTopMenus()"><span>Documentación</span></a>
+          <a class="menu-item" href="https://create.roblox.com/docs/tutorials" onclick="closeTopMenus()"><span>Tutoriales</span></a>
+          <a class="menu-item" href="https://devforum.roblox.com/" onclick="closeTopMenus()"><span>Foro de desarrolladores</span></a>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeTopMenus(); open3DPlace('Baseplate','baseplate')"><span>Iniciar Tour de Studio</span></button>
+        </div>
+      </div>
+    </div>
+    <span style="font-size:11px;font-weight:600;color:#C4C7CE;">Roblox Studio</span>
+    <div class="topbar-right">
+      <button class="user-chip" id="user-chip" onclick="openProfileModal()">
+        <img id="top-avatar" src="icon.jpg" alt="Avatar" />
+        <span id="top-username">Offline</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" id="main-sidebar">
+      <div class="sb-header">
+        <img class="white-mark" src="studio-mark.png" alt="Studio" style="width:20px;height:20px;flex-shrink:0;" />
+        <img src="roblox-logo.png" alt="ROBLOX" style="width:68px;height:15px;object-fit:cover;display:block;" class="sb-text" />
+        <span class="sb-text" style="font-size:11.5px;color:#D2D5DC;">Studio</span>
+      </div>
+
+      <div class="sb-user" onclick="openProfileModal()">
+        <img id="sb-avatar" src="icon.jpg" alt="User" />
+        <span id="sb-username" class="sb-text">Offline</span>
+      </div>
+
+      <button class="btn-new-exp" onclick="open3DPlace('Baseplate', 'baseplate')">
+        <span class="plus-badge">+</span>
+        <span class="sb-text" data-i18n="newExp">Nueva experiencia</span>
+      </button>
+
+      <button class="nav-item" data-tab="recents" onclick="switchTab('recents')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span class="sb-text" data-i18n="recents">Recientes</span>
+      </button>
+
+      <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="sb-text" data-i18n="home">Inicio</span>
+      </button>
+
+      <button class="nav-item" data-tab="experiences" onclick="switchTab('experiences')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span class="sb-text" data-i18n="experiences">Experiencias</span>
+      </button>
+
+      <button class="nav-item" data-tab="templates" onclick="switchTab('templates')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span class="sb-text" data-i18n="templates">Plantillas</span>
+      </button>
+
+      <button class="nav-item" data-tab="archive" onclick="switchTab('archive')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+        <span class="sb-text" data-i18n="archive">Archivo</span>
+      </button>
+
+      <button class="nav-item" data-tab="agents" onclick="switchTab('agents')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+        <span class="sb-text">Agentes MCP</span>
+      </button>
+
+      <div class="sb-footer">
+        <a class="nav-item" href="https://create.roblox.com/dashboard/creations" style="text-decoration:none;">
+          <img src="roblox-mark.png" alt="Roblox" style="width:17px;height:17px;object-fit:contain;display:block;flex-shrink:0;" />
+          <span class="sb-text">Centro de creación</span>
+        </a>
+        <button class="nav-item" onclick="document.getElementById('main-sidebar').classList.toggle('collapsed')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          <span class="sb-text">Ocultar barra</span>
+        </button>
+        <button class="nav-item" data-tab="info" onclick="switchTab('info')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span class="sb-text">Info</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div id="tab-templates" class="tab-view">
+        <div class="filter-bar">
+          <button class="filter-pill active" onclick="filterTemplates('All', this)">All</button>
+          <button class="filter-pill" onclick="filterTemplates('Blank', this)">Blank</button>
+          <button class="filter-pill" onclick="filterTemplates('Gameplay', this)">Gameplay</button>
+          <button class="filter-pill" onclick="filterTemplates('Themed', this)">Themed</button>
+        </div>
+        <h1 class="page-title" id="templates-heading" data-i18n="allTemplates">All Templates</h1>
+        <div class="template-grid" id="grid-templates"></div>
+      </div>
+
+      <div id="tab-home" class="tab-view active">
+        <!-- 2026 Announcement Banner -->
+        <div class="announce-bar" id="announce-bar">
+          <span><strong style="color:#FACC15;">Forge Edit Indev 0.0.06</strong> · Nuevo diseño Studio 2026 + WidgetIcons oficiales + Toolbox real.</span>
+          <button class="topbar-btn" onclick="document.getElementById('announce-bar').style.display='none'">✕</button>
+        </div>
+        <h1 class="welcome-title" id="welcome-title">Te damos la bienvenida</h1>
+        <!-- Take a quick tour Banner -->
+        <div class="tour-banner" id="tour-banner">
+          <button class="tour-close" aria-label="Cerrar" onclick="document.getElementById('tour-banner').style.display='none'">✕</button>
+          <div class="tour-left">
+            <h2 class="tour-title">Take a quick tour</h2>
+            <p class="tour-desc">Learn the basics of Studio by creating your first playable experience in this quick guided tour.</p>
+            <button class="tour-btn" onclick="openSoon('Take a quick tour', 'El tutorial interactivo guiado dentro del editor 3D llegará en la Fase 2.', 'Fase 2 · Tutorial')">Start Learning</button>
+          </div>
+          <div class="tour-collage">
+            <img class="tour-img i1" src="templates/village.webp" alt="Tour 1" />
+            <img class="tour-img i2" src="templates/suburban.webp" alt="Tour 2" />
+            <img class="tour-img i3" src="templates/castle.webp" alt="Tour 3" />
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="recentExpTitle">My Recent Experiences</h2>
+          <button class="btn-see-all" data-i18n="seeAll" onclick="switchTab('experiences')">See All</button>
+        </div>
+        <div id="home-recent-container">
+          <div class="empty-box">
+            <p class="empty-title" data-i18n="noRecentTitle">No recent experiences</p>
+            <p class="empty-desc" data-i18n="noRecentDesc">Your recent projects will appear here once you create or open a file.</p>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="openTemplate">Open a Template</h2>
+          <button class="btn-see-all" data-i18n="seeAll" onclick="switchTab('templates')">See All</button>
+        </div>
+        <p class="section-sub" data-i18n="openTemplateSub">See what's possible in popular genres with ready-made templates, or start from scratch.</p>
+        <div class="template-grid" id="home-templates" style="margin-bottom:24px;"></div>
+
+        <!-- Descubre Studio (Exact Image 1) -->
+        <div class="section-header">
+          <h2 class="section-title">Descubre Studio</h2>
+        </div>
+        <p class="section-sub">Sube de nivel más rápido con nuestros tutoriales y recursos, y aprende las habilidades necesarias para dar vida a tus ideas.</p>
+        <div class="disc-grid">
+          <a class="disc-card" href="https://create.roblox.com/docs/tutorials">
+            <div class="disc-thumb" style="background:#F3F4F6;color:#111;">SKETCH</div>
+            <p class="disc-t">Sketch Series</p>
+            <p class="disc-d">Bite-sized video tutorials that break down complex principles.</p>
+          </a>
+          <a class="disc-card" href="https://create.roblox.com/docs/tutorials">
+            <div class="disc-thumb"><img src="templates/baseplate.webp" style="width:100%;height:100%;object-fit:cover;" /></div>
+            <p class="disc-t">Tutorials</p>
+            <p class="disc-d">Get to grips with the fundamentals of Studio.</p>
+          </a>
+          <a class="disc-card" href="https://create.roblox.com/docs/projects">
+            <div class="disc-thumb" style="background:linear-gradient(135deg,#1E3A8A,#0F172A);color:#93C5FD;">PRINCIPLES</div>
+            <p class="disc-t">Roblox Principles</p>
+            <p class="disc-d">Discover the structure of Roblox experiences.</p>
+          </a>
+          <a class="disc-card" href="https://create.roblox.com/docs/avatar">
+            <div class="disc-thumb" style="background:linear-gradient(135deg,#14532D,#1E293B);color:#86EFAC;">AVATAR</div>
+            <p class="disc-t">Avatar Documentation</p>
+            <p class="disc-d">Create clothing, accessories, bodies and heads.</p>
+          </a>
+          <a class="disc-card" href="https://create.roblox.com/docs/reference/engine">
+            <div class="disc-thumb" style="background:linear-gradient(135deg,#7F1D1D,#1E1B4B);color:#FCA5A5;">ENGINE</div>
+            <p class="disc-t">Engine Documentation</p>
+            <p class="disc-d">Comprehensive guides, samples, and API references.</p>
+          </a>
+          <a class="disc-card" href="https://create.roblox.com/">
+            <div class="disc-thumb" style="background:linear-gradient(135deg,#92400E,#111827);color:#FCD34D;">CREATOR</div>
+            <p class="disc-t">Creator Hub</p>
+            <p class="disc-d">Promote and monitor your experiences.</p>
+          </a>
+        </div>
+      </div>
+
+      <div id="tab-recents" class="tab-view">
+        <div class="page-hdr-row">
+          <h1 class="page-title" style="margin:0;" data-i18n="recents">Recientes</h1>
+          <input class="pill-search" placeholder="Buscar" />
+        </div>
+        <div class="empty-box">
+          <p class="empty-title" data-i18n="noRecentFiles">No recent files</p>
+          <p class="empty-desc" data-i18n="noRecentDesc">Files you open or create will appear here.</p>
+        </div>
+      </div>
+
+      <div id="tab-experiences" class="tab-view">
+        <div class="page-hdr-row">
+          <h1 class="page-title" style="margin:0;" data-i18n="experiences">Experiencias</h1>
+          <input class="pill-search" placeholder="Buscar" />
+        </div>
+        <div class="filter-bar" style="justify-content:space-between;">
+          <div style="display:flex;gap:6px;">
+            <button class="pill-white active">Experiencias</button>
+            <button class="pill-white" onclick="openSoon('Compartidas conmigo','Experiencias compartidas en desarrollo.','Fase 5')">Compartidas conmigo</button>
+            <button class="pill-white" onclick="openSoon('Locales','Proyectos .rbxlx locales en Fase 4.','Fase 4')">Locales</button>
+          </div>
+          <span style="font-size:11px;color:#9DA0A7;">Última modificación ▾</span>
+        </div>
+        <div id="all-exp-container">
+          <div class="empty-box">
+            <p class="empty-title" data-i18n="noExpTitle">No experiences yet</p>
+            <p class="empty-desc" data-i18n="noExpDesc">Create a new experience or connect via Roblox OAuth in a future update.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-agents" class="tab-view">
+        <h1 class="page-title">Agentes en segundo plano</h1>
+        <div class="filter-bar">
+          <button class="pill-white active" id="ag-btn-mcp" onclick="switchAgentSub('mcp')">MCP</button>
+          <button class="pill-white" id="ag-btn-perms" onclick="switchAgentSub('perms')">Permisos</button>
+        </div>
+
+        <!-- MCP Sub-tab (Exact Image 2) -->
+        <div id="ag-sub-mcp" class="mcp-card">
+          <div style="background:#17181C;border:1px solid #2D3037;border-radius:7px;padding:8px 11px;font-size:10.5px;color:#9DA0A7;margin-bottom:10px;">
+            Conectar un LLM de terceros a Roblox Studio comparte tus datos con ese proveedor. Revisa sus prácticas de privacidad, términos y límites de edad antes de continuar.
+          </div>
+          <div class="mcp-row">
+            <div>
+              <strong>Habilitar Studio como servidor MCP</strong>
+              <div style="font-size:10.5px;color:#8E929B;margin-top:2px;">● No hay clientes conectados</div>
+            </div>
+            <button class="toggle" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="mcp-row">
+            <div>
+              <strong>Data access</strong>
+              <div style="font-size:11px;color:#9DA0A7;margin-top:2px;">To help improve the Studio experience, provide Roblox with access to prompt information.</div>
+            </div>
+            <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#C4C7CE;margin:10px 0 4px;">Conexión rápida</div>
+          <div class="mcp-row"><span>Antigravity</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+          <div class="mcp-row"><span>ChatGPT (codex)</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+          <div class="mcp-row"><span>Claude Code CLI</span><span style="color:#8E929B;">›</span></div>
+          <div class="mcp-row"><span>Visual Studio Code</span><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div style="font-size:11px;font-weight:700;color:#C4C7CE;margin:10px 0 4px;">Instrucciones de configuración</div>
+          <p class="info-text">Para obtener instrucciones detalladas, <a href="https://create.roblox.com/docs" style="color:#6B8EFF;">consulta la documentación</a>.</p>
+        </div>
+
+        <!-- Permisos Sub-tab (Exact Image 3) -->
+        <div id="ag-sub-perms" class="mcp-card" style="display:none;">
+          <div class="mcp-row">
+            <span>Preconfigurado</span>
+            <div class="seg-group">
+              <button class="seg-btn active" onclick="pickSeg(this)">Manual</button>
+              <button class="seg-btn" onclick="pickSeg(this)">Seguro</button>
+              <button class="seg-btn" onclick="pickSeg(this)">Equilibrado</button>
+              <button class="seg-btn" onclick="pickSeg(this)">Acceso completo</button>
+            </div>
+          </div>
+          <div class="mcp-row">
+            <span>Los agentes pueden actualizar los permisos</span>
+            <div class="seg-group">
+              <button class="seg-btn" onclick="pickSeg(this)">Denegar</button>
+              <button class="seg-btn active" onclick="pickSeg(this)">Preguntar siempre</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px;">
+            <input class="pill-search" style="max-width:220px;" placeholder="Buscar permisos" />
+            <div style="display:flex;gap:14px;font-size:10.5px;color:#9DA0A7;padding-right:6px;"><span>Leído</span><span>Escribir</span></div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#FFF;margin:8px 0 4px;">Cuenta · Tú</div>
+          <div class="perm-row"><div><p class="perm-title">Perfil y redes sociales</p><p class="perm-scope">user.advanced:read · user.social:read</p></div><div class="perm-checks"><input type="checkbox"/></div></div>
+          <div class="perm-row"><div><p class="perm-title">Inventario</p><p class="perm-scope">user.inventory-item:read</p></div><div class="perm-checks"><input type="checkbox"/></div></div>
+          <div class="perm-row"><div><p class="perm-title">Elementos guardados de la Tienda de creadores</p><p class="perm-scope">creator-store-save:read · creator-store-save:write</p></div><div class="perm-checks"><input type="checkbox"/><input type="checkbox"/></div></div>
+          <div class="perm-row"><div><p class="perm-title">Facturación de anuncios</p><p class="perm-scope">ad.billing:read</p></div><div class="perm-checks"><input type="checkbox"/></div></div>
+          <div style="font-size:12px;font-weight:700;color:#FFF;margin:10px 0 4px;">Grupos</div>
+          <div class="perm-row"><div><p class="perm-title">Miembros y roles</p><p class="perm-scope">group:read · group:write</p></div><div class="perm-checks"><input type="checkbox"/><input type="checkbox"/></div></div>
+          <div class="perm-row"><div><p class="perm-title">Foros</p><p class="perm-scope">group-forum:read</p></div><div class="perm-checks"><input type="checkbox"/></div></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button class="btn-see-all" onclick="switchAgentSub('mcp')">Cancelar</button>
+            <button class="btn-primary" style="width:auto;padding:6px 16px;" onclick="pushNotif('Permisos MCP','Configuración de permisos guardada.')">Guardar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INFO & COMMUNITY TAB -->
+      <div id="tab-info" class="tab-view">
+        <h1 class="page-title">Información de Forge Edit</h1>
+        <div style="display:grid; grid-template-columns: 1.25fr 1fr; gap:14px; align-items:start;">
+          <div class="mcp-card" style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+              <h4 class="info-heading">¿Qué es Forge Edit? (Indev 0.0.06)</h4>
+              <p class="info-text">
+                Forge Edit es un entorno de desarrollo móvil independiente y comunitario diseñado para llevar la experiencia, organización y herramientas reales de Roblox Studio directamente a dispositivos Android, sin depender de una computadora.
+              </p>
+            </div>
+            <div>
+              <h4 class="info-heading">Tecnologías ya integradas</h4>
+              <ul class="roadmap-list">
+                <li><strong>Autenticación Roblox OAuth 2.0 (PKCE):</strong> inicio de sesión oficial seguro en navegador con servidor local de callback, lectura real de perfil, avatar y experiencias.</li>
+                <li><strong>Creator Store Toolbox en vivo:</strong> búsqueda real en `apis.roblox.com` con nombres e imágenes oficiales.</li>
+                <li><strong>Motor 3D WebGL nativo:</strong> Baseplate cuadriculado, materiales procedurales (`Neon`, `Metal`, `Wood`, `Brick`), Explorer y Properties editables en tiempo real.</li>
+                <li><strong>Interfaz Studio 2026:</strong> menús desplegables, barra lateral plegable, WidgetIcons oficiales y panel de Agentes MCP.</li>
+              </ul>
+            </div>
+            <div>
+              <h4 class="info-heading">Próximas fases</h4>
+              <p class="info-text">
+                Fase 3: Editor de scripts Luau con pestañas y diagnósticos · Fase 4: Lector y exportador real de archivos `.rbxlx` · Fase 5–6: Publicación Open Cloud, UI Editor y Animaciones.
+              </p>
+            </div>
+            <div>
+              <h4 class="info-heading">Aviso legal y privacidad</h4>
+              <p class="info-text">
+                Proyecto independiente, comunitario y experimental. NO es oficial ni está desarrollado, respaldado o afiliado con Roblox Corporation. Forge Edit nunca solicita contraseñas ni cookies `.ROBLOSECURITY`.
+              </p>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="mcp-card">
+              <h4 class="info-heading" style="margin-bottom:10px;">Creador del proyecto</h4>
+              <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <img src="creator-avatar.jpg" alt="Alex" style="width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #3C4049; background:#000;" />
+                <div>
+                  <p style="font-size:15px; font-weight:800; color:#FFF; margin:0 0 2px 0;">Alex</p>
+                  <p style="font-size:11.5px; color:#9DA0A7; margin:0;">Fundador · Roblox ID: 10829754229</p>
+                </div>
+              </div>
+              <a class="btn-primary" href="https://www.roblox.com/es/users/10829754229/profile" style="display:block; text-align:center; text-decoration:none;">Ver perfil oficial en Roblox</a>
+            </div>
+
+            <div class="mcp-card">
+              <h4 class="info-heading" style="margin-bottom:8px;">Comunidad oficial</h4>
+              <p class="info-text" style="margin-bottom:12px;">Únete al servidor oficial de Discord de Forge Edit para probar nuevas versiones Indev, sugerir herramientas y seguir el desarrollo día a día:</p>
+              <a href="https://discord.gg/4C47zdafqJ" style="display:flex; align-items:center; justify-content:center; gap:8px; background:#5865F2; color:#FFF; text-decoration:none; border-radius:8px; padding:10px 14px; font-size:13px; font-weight:700;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                <span>Unirse a Discord</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-archive" class="tab-view">
+        <h1 class="page-title" data-i18n="archive">Archive</h1>
+        <div class="empty-box">
+          <p class="empty-title" data-i18n="archiveEmpty">Archive is empty</p>
+          <p class="empty-desc" data-i18n="archiveEmptyDesc">Archived experiences will appear here.</p>
+        </div>
+      </div>
+    </main>
+</div>
+
+<!-- Roblox-Style Settings Overlay (Exact ESC Menu Layout) -->
+<div class="settings-overlay" id="settings-overlay">
+  <aside class="settings-sidebar">
+    <div class="settings-top-row">
+      <button class="settings-x-btn" aria-label="Cerrar" onclick="closeSettings()">✕</button>
+      <div class="settings-brand">
+        <div class="settings-gear-box">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="settings-brand-title" data-i18n="settings">Configuración</p>
+          <p class="settings-brand-sub">Indev 0.0.01</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-menu">
+      <button class="s-nav-item active" onclick="switchSettings('lang', this)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span data-i18n="sLang">Idioma / Language</span>
+      </button>
+      <button class="s-nav-item" onclick="switchSettings('ui', this)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span data-i18n="sUi">Interfaz y Pantalla</span>
+      </button>
+      <button class="s-nav-item" onclick="switchSettings('controls', this)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="13" r="1"/><circle cx="17" cy="11" r="1"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+        <span data-i18n="sControls">Controles</span>
+      </button>
+      <button class="s-nav-item" onclick="switchSettings('perf', this)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span data-i18n="sPerf">Rendimiento</span>
+      </button>
+      <button class="s-nav-item" onclick="switchSettings('about', this)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span data-i18n="sAbout">Acerca de</span>
+      </button>
+    </div>
+
+    <div class="settings-bottom-row">
+      <button class="settings-more-btn" onclick="closeSettings(); openInfoModal(false);" title="Info">•••</button>
+      <button class="settings-leave" onclick="closeSettings()">
+        <span></span>
+        <span data-i18n="closeSettings">Cerrar</span>
+        <span class="settings-leave-key">✕</span>
+      </button>
+    </div>
+  </aside>
+
+  <section class="settings-panel">
+    <!-- Language -->
+    <div id="s-lang" class="s-section active">
+      <h2 class="s-title" data-i18n="sLang">Idioma / Language</h2>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label" data-i18n="appLangLabel">Idioma de la aplicación</p>
+          <p class="s-row-desc" data-i18n="appLangDesc">Cambia el idioma de los menús y mensajes al instante.</p>
+        </div>
+        <select class="s-select" id="lang-select" onchange="setLang(this.value)">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+          <option value="pt">Português</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- UI -->
+    <div id="s-ui" class="s-section">
+      <h2 class="s-title" data-i18n="sUi">Interfaz y Pantalla</h2>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Tema del Estudio</p>
+          <p class="s-row-desc">Cambia la paleta visual de toda la app al instante.</p>
+        </div>
+        <select class="s-select" id="theme-select" onchange="setTheme(this.value)">
+          <option value="dark">Dark (Studio)</option>
+          <option value="oled">OLED Negro</option>
+          <option value="slate">Gris Pizarra</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label" data-i18n="gridColsLabel">Columnas de plantillas</p>
+          <p class="s-row-desc" data-i18n="gridColsDesc">Ajusta cuántas plantillas se ven por fila.</p>
+        </div>
+        <select class="s-select" id="cols-select" onchange="setCols(this.value)">
+          <option value="4">4</option>
+          <option value="5" selected>5</option>
+          <option value="6">6</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Mostrar "Take a quick tour"</p>
+          <p class="s-row-desc">Muestra u oculta el banner principal en Inicio.</p>
+        </div>
+        <button class="toggle on" id="toggle-tour" onclick="toggleTour(this)"></button>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label" data-i18n="animLabel">Animaciones fluidas</p>
+          <p class="s-row-desc" data-i18n="animDesc">Activa o reduce las transiciones visuales.</p>
+        </div>
+        <button class="toggle on" id="toggle-anim" onclick="toggleAnim()"></button>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Música de fondo</p>
+          <p class="s-row-desc">Activa o pausa la música ambiental del estudio.</p>
+        </div>
+        <button class="toggle on" id="toggle-bgm-s" onclick="toggleBgm()"></button>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Volumen general (<span id="vol-val">55</span>%)</p>
+          <p class="s-row-desc">Controla el volumen real de la música.</p>
+        </div>
+        <input class="s-range" type="range" min="0" max="100" value="55"
+               oninput="document.getElementById('vol-val').textContent=this.value; setBgmVol(this.value)" />
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Auto-guardado (Próximamente)</p>
+          <p class="s-row-desc">Intervalo automático para futuros proyectos.</p>
+        </div>
+        <select class="s-select" onchange="localStorage.setItem('fe_autosave', this.value)">
+          <option value="off">Desactivado</option>
+          <option value="2">Cada 2 min</option>
+          <option value="5" selected>Cada 5 min</option>
+          <option value="10">Cada 10 min</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Ajuste a cuadrícula (Studs · Próximamente)</p>
+          <p class="s-row-desc">Precisión al mover objetos en el editor 3D.</p>
+        </div>
+        <select class="s-select" onchange="localStorage.setItem('fe_snap', this.value)">
+          <option value="0">Libre</option>
+          <option value="0.25">0.25 Studs</option>
+          <option value="0.5">0.5 Studs</option>
+          <option value="1" selected>1 Stud</option>
+          <option value="4">4 Studs</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Restablecer configuración</p>
+          <p class="s-row-desc">Vuelve todos los ajustes a sus valores iniciales.</p>
+        </div>
+        <button class="btn-see-all" onclick="localStorage.clear(); location.reload();">Restablecer</button>
+      </div>
+    </div>
+
+    <!-- Controls (Interactive Preview) -->
+    <div id="s-controls" class="s-section">
+      <h2 class="s-title" data-i18n="sControls">Controles</h2>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Modo de cámara móvil</p>
+          <p class="s-row-desc">Elige cómo moverte por el futuro Viewport 3D.</p>
+        </div>
+        <select class="s-select" id="ctrl-mode" onchange="localStorage.setItem('fe_ctrl_mode', this.value)">
+          <option value="joystick">Joystick táctil</option>
+          <option value="gestures">Gestos libres</option>
+          <option value="dpad">D-Pad clásico</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Sensibilidad de cámara (<span id="sens-val">1.0</span>x)</p>
+          <p class="s-row-desc">Velocidad de giro al deslizar el dedo.</p>
+        </div>
+        <input class="s-range" type="range" min="0.5" max="2.0" step="0.1" value="1.0"
+               oninput="document.getElementById('sens-val').textContent=this.value; localStorage.setItem('fe_sens', this.value)" />
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Invertir eje Y</p>
+          <p class="s-row-desc">Invierte el movimiento vertical de la cámara.</p>
+        </div>
+        <button class="toggle" id="toggle-inverty" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="ctrl-preview">
+        <div class="joy-pad" id="joy-pad"><div class="joy-knob" id="joy-knob"></div></div>
+        <div style="flex:1">
+          <p class="s-row-label" style="margin-bottom:4px">Prueba de controles táctiles</p>
+          <p class="s-row-desc" id="joy-readout" style="margin-bottom:8px">Arrastra el joystick o toca la hoja cuadriculada</p>
+          <div class="ctrl-tools">
+            <button class="ctrl-tool-btn active" onclick="pickTool(this,'Select')">Select</button>
+            <button class="ctrl-tool-btn" onclick="pickTool(this,'Move')">Move</button>
+            <button class="ctrl-tool-btn" onclick="pickTool(this,'Rotate')">Rotate</button>
+            <button class="ctrl-tool-btn" onclick="pickTool(this,'Scale')">Scale</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-sheet-wrap">
+        <canvas id="grid-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Performance -->
+    <div id="s-perf" class="s-section">
+      <h2 class="s-title" data-i18n="sPerf">Rendimiento</h2>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label" data-i18n="fpsLabel">Límite de FPS (Editor 3D)</p>
+          <p class="s-row-desc" data-i18n="fpsDesc">Preferencia guardada para el futuro Viewport 3D.</p>
+        </div>
+        <select class="s-select" id="fps-select" onchange="localStorage.setItem('fe_fps', this.value)">
+          <option value="30">30 FPS</option>
+          <option value="60" selected>60 FPS</option>
+          <option value="120">120 FPS</option>
+          <option value="auto">Auto</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Calidad de sombras</p>
+          <p class="s-row-desc">Ajusta el detalle de iluminación en tiempo real.</p>
+        </div>
+        <select class="s-select" onchange="localStorage.setItem('fe_shadows', this.value)">
+          <option value="off">Desactivadas</option>
+          <option value="med" selected>Media</option>
+          <option value="high">Alta</option>
+        </select>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Antialiasing (MSAA)</p>
+          <p class="s-row-desc">Suaviza bordes 3D (mayor consumo de GPU).</p>
+        </div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Mostrar contador de FPS (En vivo)</p>
+          <p class="s-row-desc">Muestra los FPS reales en la esquina superior derecha.</p>
+        </div>
+        <button class="toggle" id="toggle-fps" onclick="toggleFps(this)"></button>
+      </div>
+    </div>
+
+    <!-- About -->
+    <div id="s-about" class="s-section">
+      <h2 class="s-title" data-i18n="sAbout">Acerca de</h2>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Forge Edit · Indev 0.0.02</p>
+          <p class="s-row-desc" data-i18n="aboutDesc">Proyecto independiente y no oficial para Android.</p>
+        </div>
+        <button class="btn-see-all" onclick="closeSettings(); openInfoModal(false);" data-i18n="viewTerms">Ver Términos</button>
+      </div>
+      <div class="s-row">
+        <div>
+          <p class="s-row-label">Credenciales Roblox OAuth 2.0</p>
+          <p class="s-row-desc">Cambia tu Client ID o Client Secret guardado.</p>
+        </div>
+        <button class="btn-see-all" onclick="closeSettings(); openOAuthConfig();">Configurar</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Exact Classic Roblox Studio Settings Dialog (Image 7 + iOS Dots) -->
+<div class="st-cfg-backdrop" id="st-cfg-modal" onclick="if(event.target===this) closeStudioConfig()">
+  <div class="st-cfg-win">
+    <div class="st-cfg-titlebar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <img src="studio-mark.png" alt="Studio" style="width:15px;height:15px;filter:brightness(0);" />
+        <span style="font-size:12.5px;font-weight:700;color:#111214;">Roblox Studio</span>
+      </div>
+      <button class="modal-close" style="width:24px;height:24px;font-size:15px;color:#111214;" onclick="closeStudioConfig()">✕</button>
+    </div>
+    <div class="st-cfg-searchbar">
+      <input id="st-cfg-filter" placeholder="Buscar..." oninput="filterStudioConfig(this.value)" />
+    </div>
+    <div class="st-cfg-body">
+      <div class="st-cfg-cats">
+        <button class="st-cfg-cat active" onclick="pickCfgCat(this,'Studio')">Studio</button>
+        <button class="st-cfg-cat" onclick="pickCfgCat(this,'Selección')">Selección</button>
+        <button class="st-cfg-cat" onclick="pickCfgCat(this,'Editor de script')">Editor de script</button>
+        <button class="st-cfg-cat" onclick="pickCfgCat(this,'Diagnósticos')">Diagnósticos</button>
+        <button class="st-cfg-cat" onclick="pickCfgCat(this,'Red')">Red</button>
+        <button class="st-cfg-cat" onclick="pickCfgCat(this,'Física')">Física</button>
+        <button class="st-cfg-cat" onclick="pickCfgCat(this,'Renderización')">Renderización</button>
+      </div>
+      <div class="st-cfg-list" id="st-cfg-list">
+        <div class="st-cfg-grp">▾ Cámara</div>
+        <div class="st-cfg-row"><span>Velocidad de la cámara</span><input class="st-prop-in" type="number" step="0.1" value="0.4" onchange="window._camSpd=+this.value||0.4" /></div>
+        <div class="st-cfg-row"><span>Velocidad de movimiento panorámico</span><input class="st-prop-in" type="number" step="0.1" value="1.0" /></div>
+        <div class="st-cfg-row"><span>Velocidad de cambio</span><input class="st-prop-in" type="number" step="0.1" value="0.5" /></div>
+        <div class="st-cfg-row"><span>Velocidad de desplazamiento</span><input class="st-prop-in" type="number" step="0.1" value="1.0" /></div>
+        <div class="st-cfg-row"><span>Desplazarse hacia la posición del cursor</span><input type="checkbox" checked /></div>
+        <div class="st-cfg-grp">▾ Directorios</div>
+        <div class="st-cfg-row"><span>Directorio de plugins</span><span style="color:#8E929B;">/ForgeEdit/Plugins</span></div>
+        <div class="st-cfg-row"><span>Directorio de íconos personalizados</span><span style="color:#8E929B;">/WidgetIcons/Dark</span></div>
+        <div class="st-cfg-row"><span>Dir por defecto de la instancia</span><span style="color:#8E929B;">/ForgeEdit/Places</span></div>
+        <div class="st-cfg-row"><span>Recarga de plugins en el archivo modificada</span><input type="checkbox" /></div>
+        <div class="st-cfg-grp">▾ Sincronización de secuencias de comandos</div>
+        <div class="st-cfg-row"><span>Tema del Estudio</span>
+          <select class="s-select" style="padding:3px 6px;font-size:11px;" onchange="setTheme(this.value)">
+            <option value="dark">Dark (Studio)</option><option value="oled">OLED Negro</option><option value="slate">Gris Pizarra</option>
+          </select>
+        </div>
+        <div class="st-cfg-row"><span>Credenciales Roblox OAuth 2.0</span><button class="btn-see-all" onclick="closeStudioConfig(); openOAuthConfig();">Configurar</button></div>
+      </div>
+    </div>
+    <div class="st-cfg-foot">
+      <button class="btn-see-all" onclick="localStorage.clear(); location.reload();">Restablecer todos los ajustes</button>
+      <button class="btn-see-all" onclick="closeStudioConfig()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Neutral Gray Info + Roadmap + Terms Modal -->
+<div class="modal-backdrop" id="info-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title" data-i18n="infoModalTitle">Información y Términos de Uso</h3>
+      <button class="modal-close" id="info-close-btn" aria-label="Cerrar" onclick="tryCloseInfo()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-panel">
+        <div class="info-block">
+          <h4 class="info-heading">¿Qué es este proyecto?</h4>
+          <p class="info-text">
+            Es un entorno de desarrollo independiente, comunitario y experimental para Android (<strong>Indev 0.0.01</strong>), creado para llevar la estructura y herramientas de creación 3D directamente a dispositivos móviles.
+          </p>
+        </div>
+        <div class="info-block">
+          <h4 class="info-heading">¿Qué revolución traerá?</h4>
+          <p class="info-text">
+            Romper la barrera de necesitar una computadora para crear experiencias reales. Millones de creadores con un celular Android podrán diseñar mundos en 3D, organizar jerarquías y programar lógica en Luau desde cualquier lugar.
+          </p>
+        </div>
+        <div class="info-block">
+          <h4 class="info-heading">¿Cómo se va a desarrollar?</h4>
+          <ul class="roadmap-list">
+            <li><strong>Fase 1 (Actual):</strong> Interfaz horizontal, configuración y arquitectura modular.</li>
+            <li><strong>Fase 2:</strong> Viewport 3D interactivo (OpenGL ES 3.0), Explorer y Properties reales.</li>
+            <li><strong>Fase 3:</strong> Editor de código Luau con resaltado y diagnósticos.</li>
+            <li><strong>Fase 4:</strong> Guardado local y soporte para archivos compatibles (.rbxlx).</li>
+            <li><strong>Fase 5:</strong> Autenticación Roblox OAuth 2.0 y publicación vía Open Cloud.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4 class="info-heading">Términos y Condiciones de Uso</h4>
+          <p class="info-text">
+            <strong>1. Proyecto independiente y no oficial:</strong> Forge Edit es una iniciativa comunitaria y experimental. No está desarrollado, respaldado, patrocinado ni afiliado de ninguna forma con Roblox Corporation. Todas las marcas, logotipos y nombres comerciales pertenecen a sus respectivos propietarios.<br/><br/>
+            <strong>2. Estado del software (Indev 0.0.01):</strong> Esta compilación corresponde a una fase temprana de desarrollo centrada en la interfaz base, la navegación y la configuración. Las funciones marcadas como "Próximamente" se implementarán de forma progresiva y real sin simular capacidades inexistentes.<br/><br/>
+            <strong>3. Privacidad y seguridad de cuentas:</strong> Forge Edit nunca solicitará contraseñas, códigos 2FA ni cookies de sesión (.ROBLOSECURITY). Cualquier integración futura con la nube utilizará exclusivamente mecanismos oficiales autorizados (OAuth 2.0 y Open Cloud).<br/><br/>
+            <strong>4. Uso bajo responsabilidad del usuario:</strong> El software se ofrece "tal cual" (as-is) con fines educativos, creativos y experimentales, sin garantías explícitas o implícitas.<br/><br/>
+            <strong>5. Propiedad de tus proyectos:</strong> Todos los archivos, escenas y scripts locales que crees en futuras versiones pertenecen íntegramente a su autor.
+          </p>
+        </div>
+      </div>
+
+      <div class="checks">
+        <div class="check-row" id="chk-1" onclick="toggleCheck(1)">
+          <div class="check-box">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span>Entiendo que es un proyecto independiente y NO oficial, sin afiliación con Roblox Corporation.</span>
+        </div>
+        <div class="check-row" id="chk-2" onclick="toggleCheck(2)">
+          <div class="check-box">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span>Acepto los Términos y Condiciones de esta versión experimental (Indev 0.0.01).</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-accept" disabled onclick="acceptTerms()" data-i18n="continueBtn">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dedicated Early Access / Experimental Warning Modal -->
+<div class="modal-backdrop" id="early-modal" onclick="if(event.target===this) closeEarlyModal()">
+  <div class="modal-card compact">
+    <div class="modal-header">
+      <h3 class="modal-title">Early Access · Advertencia</h3>
+      <button class="modal-close" aria-label="Cerrar" onclick="closeEarlyModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="soon-box">
+        <div class="soon-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <span class="soon-badge">EARLY ACCESS · INDEV 0.0.01</span>
+          <h4 class="soon-title">Versión Experimental</h4>
+          <p class="soon-desc">
+            Tienes acceso anticipado (Early Access) a una versión experimental en desarrollo temprano. Algunas herramientas y secciones todavía están en construcción y el inicio de sesión oficial llegará en futuras fases.
+          </p>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="proceedToAuthMode()">Continuar</button>
+      <p class="soon-foot">Proyecto independiente · No oficial · Indev 0.0.02</p>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Mode Selector Modal: Offline vs Real Roblox OAuth 2.0 -->
+<div class="modal-backdrop" id="auth-mode-modal">
+  <div class="modal-card compact">
+    <div class="modal-header">
+      <h3 class="modal-title">Modo de acceso</h3>
+      <button class="modal-close" aria-label="Cerrar" onclick="closeAuthMode()">✕</button>
+    </div>
+    <div class="modal-body" id="auth-mode-step1">
+      <button class="auth-choice" onclick="enterOfflineMode()">
+        <div class="soon-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
+        <div>
+          <p class="auth-choice-title">Versión Offline (Local)</p>
+          <p class="auth-choice-desc">Entra sin cuenta y trabaja localmente en tu dispositivo.</p>
+        </div>
+      </button>
+
+      <button class="auth-choice" onclick="showRealOAuthStep()">
+        <div class="soon-icon" style="color:#6B8EFF; border-color:rgba(51,95,255,0.45);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div>
+          <p class="auth-choice-title">Iniciar sesión real con Roblox</p>
+          <p class="auth-choice-desc">Autenticación oficial OAuth 2.0 (PKCE) en el navegador. Sin contraseñas ni cookies.</p>
+        </div>
+      </button>
+    </div>
+
+    <div class="modal-body" id="auth-mode-step2" style="display:none;">
+      <div class="info-panel" style="max-height:30vh; padding:10px 12px;">
+        <h4 class="info-heading">Guía rápida paso a paso (solo la primera vez)</h4>
+        <ol class="roadmap-list" style="margin-top:4px;">
+          <li>Abre <a href="https://create.roblox.com/dashboard/credentials?activeTab=OAuthTab" style="color:#6B8EFF;">Roblox Creator Dashboard (OAuth 2.0)</a> y crea una aplicación OAuth.</li>
+          <li>En <strong>Permisos (Scopes)</strong> activa <strong>openid</strong> y <strong>profile</strong>.</li>
+          <li>En <strong>Redirect URIs</strong> toca <em>Añadir otra URI</em> y pega exactamente:<br/>
+            <code style="color:#FFF; background:#141517; padding:2px 5px; border-radius:4px;">http://localhost:48291/callback</code>
+            <button type="button" class="btn-see-all" style="margin-left:6px; padding:2px 7px;" onclick="navigator.clipboard && navigator.clipboard.writeText('http://localhost:48291/callback')">Copiar</button>
+          </li>
+          <li>Guarda cambios, copia tu <strong>Client ID</strong> y <strong>Client Secret</strong>, y pégalos abajo.</li>
+        </ol>
+      </div>
+      <input class="oauth-input" id="oauth-client-id" placeholder="Pega tu Roblox OAuth Client ID aquí" />
+      <input class="oauth-input" id="oauth-client-secret" type="password" placeholder="Pega tu Client Secret aquí" />
+      <button class="btn-primary" onclick="launchRealRobloxOAuth()">Iniciar sesión real con Roblox</button>
+      <button class="btn-secondary" onclick="backToAuthChoice()">← Volver</button>
+    </div>
+  </div>
+</div>
+
+<!-- Realistic Random Auth Error Popup (Easter Egg) -->
+<div class="modal-backdrop" id="auth-err-modal" onclick="if(event.target===this) closeAuthErr()">
+  <div class="modal-card compact">
+    <div class="modal-header">
+      <h3 class="modal-title">Authentication Failed</h3>
+      <button class="modal-close" aria-label="Cerrar" onclick="closeAuthErr()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="soon-box">
+        <div class="soon-icon" style="color:#F87171; border-color:rgba(248,113,113,0.4);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+        </div>
+        <div>
+          <span class="soon-badge" style="color:#FCA5A5;">HTTP 503 · AUTH_TIMEOUT</span>
+          <h4 class="soon-title">Connection Interrupted</h4>
+          <p class="soon-desc">
+            Could not verify Studio session with the authentication server. Please check your connection and try signing in again.
+          </p>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="retrySignIn()">Retry Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full Roblox User Profile Modal -->
+<div class="modal-backdrop" id="profile-modal" onclick="if(event.target===this) closeProfileModal()">
+  <div class="modal-card compact">
+    <div class="modal-header">
+      <h3 class="modal-title">Perfil de usuario</h3>
+      <button class="modal-close" aria-label="Cerrar" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="profile-hero">
+        <img id="prof-avatar" src="icon.jpg" alt="Avatar" />
+        <div>
+          <p class="profile-name" id="prof-name">Usuario Offline</p>
+          <p class="profile-handle" id="prof-handle">@offline</p>
+          <p class="profile-id" id="prof-id">Modo local · Sin conexión</p>
+        </div>
+      </div>
+      <a class="btn-primary" id="prof-link" href="https://www.roblox.com/home" style="text-align:center; text-decoration:none; display:block;">Abrir perfil en Roblox</a>
+      <button class="btn-secondary" onclick="signOutToLogin()">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- Next-Gen Roblox Studio Workspace (Indev 0.0.04) -->
+<div class="studio-view" id="studio-view">
+  <div class="studio-loading" id="studio-loading">
+    <div class="spinner"></div>
+    <p class="studio-load-title" id="studio-load-title">Opening Baseplate...</p>
+    <p class="studio-load-sub" id="studio-load-sub">Loading Workspace &amp; 3D Geometry...</p>
+  </div>
+
+  <!-- Ribbon Row 1 (100% Pure SVG, Exact Next-Gen Studio) -->
+  <div class="st-ribbon-top">
+    <div class="st-row-g">
+      <button class="st-tab" onclick="close3DPlace()" title="Volver">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="st-tab" onclick="openSoon('Play', 'Simulación Playtest en desarrollo.', 'Fase 6')" title="Play">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#4E8BFF"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </button>
+      <button class="st-tab" onclick="openSoon('Pause', 'Control de pausa en desarrollo.', 'Fase 6')" title="Pause">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#7A7E87"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      </button>
+      <button class="st-tab" onclick="openSoon('Stop', 'Control de detención en desarrollo.', 'Fase 6')" title="Stop">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="#B93838"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+      </button>
+    </div>
+    <div class="st-row-g">
+      <button class="st-tab active">Inicio</button>
+      <button class="st-tab" onclick="openSoon('Avatar', 'Herramientas de Avatar.', 'Fase 6')">Avatar</button>
+      <button class="st-tab" onclick="openSoon('UI', 'Editor de ScreenGui.', 'Fase 6')">UI</button>
+      <button class="st-tab" onclick="openSoon('Script', 'Editor de scripts Luau.', 'Fase 3')">Script</button>
+      <button class="st-tab" onclick="openSoon('Modelo', 'Herramientas avanzadas de Modelo.', 'Fase 2')">Modelo</button>
+      <button class="st-tab" onclick="openSoon('Plugins', 'Gestión de plugins.', 'Fase 6')">Plugins</button>
+      <button class="st-tab" onclick="openSoon('Sin título', 'Pestañas personalizadas.', 'Fase 6')">+</button>
+    </div>
+    <div class="st-row-g">
+      <button class="st-collab" style="display:inline-flex;align-items:center;gap:5px;background:#2C2E34;color:#FFF;border:1px solid #3F424A;" onclick="openSoon('Colaborar', 'Team Create es un protocolo propietario de Roblox Studio.', 'Info')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+        <span>Colaborar</span>
+      </button>
+      <button class="st-tab" onclick="openSoon('Share', 'Compartir experiencia.', 'Fase 5')" title="Share">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+      </button>
+      <button class="st-tab" style="background:#2A2C30;" onclick="openSoon('Assistant', 'Asistente de Studio.', 'Fase 6')" title="Assistant">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+      </button>
+      <button class="st-tab" onclick="toggleNotifs()" title="Notifications">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-dot" id="notif-dot"></span>
+      </button>
+      <button class="st-tab" onclick="openProfileModal()" title="Perfil">
+        <img id="st-top-avatar" src="icon.jpg" style="width:18px;height:18px;border-radius:50%;object-fit:cover;display:block;" />
+      </button>
+    </div>
+  </div>
+
+  <!-- Ribbon Row 2: Exact Next-Gen Studio Tool Strip -->
+  <div class="st-ribbon-tools">
+    <button class="st-tool active" onclick="setStudioTool(this,'Select')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3l7.2 17 2.4-7.2L21 10.4 4 3z"/></svg>
+      <span>Select</span>
+    </button>
+    <button class="st-tool" onclick="setStudioTool(this,'Move')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+      <span>Move</span>
+    </button>
+    <button class="st-tool" onclick="setStudioTool(this,'Scale')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2"/><polyline points="15 9 19 5"/><polyline points="15 5 19 5 19 9"/></svg>
+      <span>Scale</span>
+    </button>
+    <button class="st-tool" onclick="setStudioTool(this,'Rotate')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+      <span>Rotate</span>
+    </button>
+    <button class="st-tool" onclick="setStudioTool(this,'Transform')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="12" y1="7" x2="6" y2="17"/><line x1="12" y1="7" x2="18" y2="17"/><line x1="7" y1="19" x2="17" y2="19"/></svg>
+      <span>Transform</span>
+    </button>
+
+    <div class="st-div"></div>
+
+    <button class="st-tool" onclick="openSoon('Geometric', 'Modo de colisiones geométricas.', 'Fase 2')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg>
+      <span>Geometric</span>
+    </button>
+    <div class="st-snap-col">
+      <div class="st-snap-row"><span class="st-chk-white">✓</span><span>Move</span><input class="st-snap-in" value="2 studs" /></div>
+      <div class="st-snap-row"><span class="st-chk-white">✓</span><span>Rotate</span><input class="st-snap-in" value="0.01°" /></div>
+    </div>
+
+    <div class="st-div"></div>
+
+    <button class="st-tool" onclick="addStudioPart()">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/InsertObject@2x.png" alt="Part" />
+      <span>Part</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Terrain', 'Editor de terrenos en Fase 6.', 'Fase 6')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/TerrainEditor@2x.png" alt="Terrain" />
+      <span>Terrain</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Character', 'Rig Builder en Fase 6.', 'Fase 6')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/BuildRig@2x.png" alt="Character" />
+      <span>Character</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('GUI', 'Editor de ScreenGui en Fase 6.', 'Fase 6')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/StyleEditor@2x.png" alt="GUI" />
+      <span>GUI</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Script', 'Editor de scripts Luau en Fase 3.', 'Fase 3')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/RunScript@2x.png" alt="Script" />
+      <span>Script</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Import', 'Importación de archivos .rbxlx en Fase 4.', 'Fase 4')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/MeshImporter@2x.png" alt="Import" />
+      <span>Import</span>
+    </button>
+
+    <div class="st-div"></div>
+
+    <button class="st-tool" onclick="toggleMatPop()">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/MaterialGenerator@2x.png" alt="Material" />
+      <span>Material</span>
+    </button>
+    <button class="st-tool" onclick="pickSelectedColor()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
+      <span>Color</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Group', 'Agrupar en Model.', 'Fase 2')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+      <span>Group</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Lock', 'Bloquear selección de pieza.', 'Fase 2')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span>Lock</span>
+    </button>
+    <button class="st-tool" onclick="openSoon('Anchor', 'Anclar físicas de la pieza.', 'Fase 2')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M5 13H2a10 10 0 0 0 20 0h-3"/></svg>
+      <span>Anchor</span>
+    </button>
+
+    <div class="st-div"></div>
+
+    <button class="st-tool active" id="btn-tog-exp" onclick="toggleStudioPane('explorer')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/Explorer@2x.png" alt="Explorer" />
+      <span>Explorer</span>
+    </button>
+    <button class="st-tool active" id="btn-tog-prop" onclick="toggleStudioPane('props')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/Properties@2x.png" alt="Properties" />
+      <span>Properties</span>
+    </button>
+    <button class="st-tool active" id="btn-tog-tb" onclick="toggleStudioPane('toolbox')">
+      <img class="st-icon-img" src="studio-icons/Dark/Large/Toolbox@2x.png" alt="Toolbox" />
+      <span>Toolbox</span>
+    </button>
+  </div>
+
+  <!-- 3-Column Studio Body -->
+  <div class="st-body">
+    <!-- Left Collapsed Vertical Strip (Salida / Caja de herramientas — Image 3 exact!) -->
+    <div class="st-assistant-strip" style="border-left:none;border-right:1px solid #323438;gap:14px;flex-direction:column;align-items:center;">
+      <span class="st-assistant-label" onclick="toggleNotifs()">Salida</span>
+      <span class="st-assistant-label" onclick="toggleStudioPane('toolbox')">Caja de herramientas</span>
+    </div>
+
+    <!-- Left Toolbox (starts closed like Image 3 so 3D Viewport is HUGE!) -->
+    <aside class="st-toolbox" id="st-toolbox">
+      <div class="st-pane-hdr"><span>Toolbox</span><button class="modal-close" style="font-size:12px;width:20px;height:20px;" onclick="toggleStudioPane('toolbox')">✕</button></div>
+      <div class="tb-tabs">
+        <button class="tb-tab active"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg></button>
+        <button class="tb-tab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></button>
+        <button class="tb-tab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></button>
+        <button class="tb-tab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="5"/><path d="M9 18h6M10 21h4"/></svg></button>
+      </div>
+      <input class="st-search" id="tb-search" placeholder="Search Creator Store..." onkeydown="if(event.key==='Enter') runToolboxSearch(this.value)" />
+      <div style="padding:6px;overflow-y:auto;flex:1;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#D2D5DC;margin-bottom:6px;"><span>Categories</span><span style="color:#8E929B;font-weight:500;" onclick="runToolboxSearch('')">Reset</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px;">
+          <div style="background:#0F5A5E;border-radius:5px;padding:8px 3px;font-size:9px;font-weight:700;text-align:center;cursor:pointer;" onclick="runToolboxSearch('Vehicle')">Vehicle</div>
+          <div style="background:#9A4E10;border-radius:5px;padding:8px 3px;font-size:9px;font-weight:700;text-align:center;cursor:pointer;" onclick="runToolboxSearch('House')">Structure</div>
+          <div style="background:#8B1D1D;border-radius:5px;padding:8px 3px;font-size:9px;font-weight:700;text-align:center;cursor:pointer;" onclick="runToolboxSearch('Light')">Light</div>
+        </div>
+        <div style="font-size:10.5px;font-weight:700;color:#D2D5DC;margin-bottom:6px;" id="tb-results-hdr">Creator Store Models</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;" id="tb-live-grid">
+          <div style="grid-column:1/-1;font-size:10px;color:#8E929B;text-align:center;padding:12px 0;">Cargando Creator Store...</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center 3D Viewport -->
+    <div class="st-center">
+      <div class="st-place-tabs">
+        <span class="st-place-tab" id="studio-place-name">Place1</span>
+        <span class="studio-coords" id="studio-coords">X: 0.0  Y: 11.0  Z: 26.0</span>
+      </div>
+      <div class="viewport-wrap">
+        <canvas id="gl-canvas"></canvas>
+        <!-- Interactive Move / Scale Axis Gizmo Bar -->
+        <div class="gizmo-bar" id="gizmo-bar">
+          <span class="gz-lbl" id="gz-mode">Move</span>
+          <button class="gz-btn gz-x" onclick="applyGizmo(0,-1)">-X</button>
+          <button class="gz-btn gz-x" onclick="applyGizmo(0,1)">+X</button>
+          <button class="gz-btn gz-y" onclick="applyGizmo(1,-1)">-Y</button>
+          <button class="gz-btn gz-y" onclick="applyGizmo(1,1)">+Y</button>
+          <button class="gz-btn gz-z" onclick="applyGizmo(2,-1)">-Z</button>
+          <button class="gz-btn gz-z" onclick="applyGizmo(2,1)">+Z</button>
+        </div>
+        <div class="vp-joy" id="vp-joy"><div class="vp-joy-knob" id="vp-joy-knob"></div></div>
+        <div class="vp-elev">
+          <button class="vp-elev-btn" id="btn-up"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg></button>
+          <button class="vp-elev-btn" id="btn-down"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Explorer & Properties Dock -->
+    <aside class="st-right-dock" id="st-right-dock">
+      <div class="st-pane" id="st-pane-explorer">
+        <div class="st-pane-hdr"><span>Explorer (v0.11)</span></div>
+        <input class="st-search" id="exp-search" placeholder="Search workspace" oninput="renderExplorer()" />
+        <div class="st-tree" id="exp-tree"></div>
+      </div>
+      <div class="st-pane" id="st-pane-props">
+        <div class="st-pane-hdr"><span>Properties</span></div>
+        <input class="st-search" placeholder="Filter Properties" />
+        <div class="st-props" id="props-panel">
+          <p style="color:var(--muted); margin:6px 0;">Selecciona un objeto en Explorer para editar sus propiedades.</p>
+        </div>
+      </div>
+    </aside>
+    <!-- Far-right vertical Assistant strip -->
+    <div class="st-assistant-strip" onclick="openSoon('Assistant', 'Asistente de Studio en desarrollo.', 'Fase 6')">
+      <span class="st-assistant-label">Assistant</span>
+    </div>
+  </div>
+
+  <!-- Material Picker Popover + Hidden Color Picker -->
+  <div class="mat-pop" id="mat-pop">
+    <button class="mat-chip" onclick="setPartMat(0,'SmoothPlastic')">SmoothPlastic</button>
+    <button class="mat-chip" onclick="setPartMat(2,'Neon')">Neon</button>
+    <button class="mat-chip" onclick="setPartMat(3,'Metal')">Metal</button>
+    <button class="mat-chip" onclick="setPartMat(4,'Wood')">Wood</button>
+    <button class="mat-chip" onclick="setPartMat(5,'Brick')">Brick</button>
+    <button class="mat-chip" onclick="setPartMat(1,'Grid')">Grid</button>
+  </div>
+  <input type="color" id="ribbon-color-in" style="display:none;" oninput="if(selectedIdx>=0&&glScene[selectedIdx]){glScene[selectedIdx].col=hexToRgb(this.value);renderProps();}" />
+
+  <!-- Studio Notifications Popover & Toast -->
+  <div class="notif-pop" id="notif-pop">
+    <div class="notif-hdr">
+      <span>Notificaciones</span>
+      <button class="topbar-btn" style="font-size:10px;" onclick="clearNotifs()">Limpiar</button>
+    </div>
+    <div class="notif-list" id="notif-list"></div>
+  </div>
+  <div class="st-toast" id="st-toast"></div>
+
+  <!-- Bottom Command Bar (Exact Image 3: Ejecutar un comando + MCP Ready) -->
+  <div class="st-cmd-bar">
+    <span>Ejecutar un comando con Ctrl+↵</span>
+    <span style="color:#4ADE80;font-weight:700;">● MCP Ready</span>
+  </div>
+</div>
+
+<!-- Neutral Gray Coming Soon Popup (Image 1 Style) -->
+<div class="modal-backdrop" id="soon-modal" onclick="if(event.target===this) closeSoon()">
+  <div class="modal-card compact">
+    <div class="modal-header">
+      <h3 class="modal-title" data-i18n="soonHeader">Próximamente</h3>
+      <button class="modal-close" aria-label="Cerrar" onclick="closeSoon()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="soon-box">
+        <div class="soon-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+          </svg>
+        </div>
+        <div>
+          <span class="soon-badge" id="soon-phase">Fase 2</span>
+          <h4 class="soon-title" id="soon-title">Función en desarrollo</h4>
+          <p class="soon-desc" id="soon-desc">Disponible en una próxima actualización.</p>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="closeSoon()" data-i18n="gotIt">Entendido</button>
+      <p class="soon-foot">Forge Edit · Indev 0.0.01</p>
+    </div>
+</div>
+
+<script>
+  const i18n = {
+    es: {
+      file: "FILE", settings: "Configuración", infoTerms: "Información y Términos",
+      newExp: "Nueva Experiencia", recents: "Recientes", home: "Inicio", experiences: "Experiencias",
+      templates: "Plantillas", archive: "Archivo", allTemplates: "Todas las Plantillas",
+      recentExpTitle: "Mis Experiencias Recientes", seeAll: "Ver todo",
+      noRecentTitle: "Sin experiencias recientes", noRecentDesc: "Tus proyectos aparecerán aquí cuando crees o abras un archivo.",
+      openTemplate: "Abrir una Plantilla", openTemplateSub: "Empieza desde una base limpia o una plantilla lista.",
+      noRecentFiles: "Sin archivos recientes", noExpTitle: "Sin experiencias todavía",
+      noExpDesc: "Crea una experiencia o conéctate con Roblox OAuth en una futura actualización.",
+      archiveEmpty: "El archivo está vacío", archiveEmptyDesc: "Las experiencias archivadas aparecerán aquí.",
+      sLang: "Idioma / Language", sUi: "Interfaz y Pantalla", sControls: "Controles", sPerf: "Rendimiento", sAbout: "Acerca de",
+      closeSettings: "Cerrar", appLangLabel: "Idioma de la aplicación", appLangDesc: "Cambia el idioma de los menús al instante.",
+      gridColsLabel: "Columnas de plantillas", gridColsDesc: "Cantidad de plantillas por fila.",
+      animLabel: "Animaciones fluidas", animDesc: "Activa o reduce las transiciones visuales.",
+      fpsLabel: "Límite de FPS (Editor 3D)", fpsDesc: "Preferencia guardada para el futuro Viewport 3D.",
+      aboutDesc: "Proyecto independiente y no oficial para Android.", viewTerms: "Ver Términos",
+      infoModalTitle: "Información y Términos de Uso", continueBtn: "Continuar",
+      soonHeader: "Próximamente", gotIt: "Entendido",
+      fileMenu: "Menú FILE", fileSoonDesc: "Gestión de archivos locales (.rbxlx), guardado y exportación llegarán en la Fase 4.",
+      newExpSoonDesc: "La creación de proyectos y el Viewport 3D interactivo llegarán en la Fase 2.",
+      tplSoonDesc: "Abrir plantillas en el editor 3D interactivo llegará en la Fase 2."
+    },
+    en: {
+      file: "FILE", settings: "Settings", infoTerms: "Info & Terms",
+      newExp: "New Experience", recents: "Recents", home: "Home", experiences: "Experiences",
+      templates: "Templates", archive: "Archive", allTemplates: "All Templates",
+      recentExpTitle: "My Recent Experiences", seeAll: "See All",
+      noRecentTitle: "No recent experiences", noRecentDesc: "Your recent projects will appear here once you create or open a file.",
+      openTemplate: "Open a Template", openTemplateSub: "Start from a clean baseplate or a ready-made template.",
+      noRecentFiles: "No recent files", noExpTitle: "No experiences yet",
+      noExpDesc: "Create a new experience or connect via Roblox OAuth in a future update.",
+      archiveEmpty: "Archive is empty", archiveEmptyDesc: "Archived experiences will appear here.",
+      sLang: "Language", sUi: "Interface & Display", sControls: "Controls", sPerf: "Performance", sAbout: "About",
+      closeSettings: "Close", appLangLabel: "App Language", appLangDesc: "Switch menu and message language instantly.",
+      gridColsLabel: "Template Columns", gridColsDesc: "Number of templates shown per row.",
+      animLabel: "Smooth Animations", animDesc: "Enable or reduce UI transitions.",
+      fpsLabel: "FPS Limit (3D Editor)", fpsDesc: "Saved preference for the upcoming 3D Viewport.",
+      aboutDesc: "Independent unofficial project for Android.", viewTerms: "View Terms",
+      infoModalTitle: "Project Info & Terms of Use", continueBtn: "Continue",
+      soonHeader: "Coming Soon", gotIt: "Got it",
+      fileMenu: "FILE Menu", fileSoonDesc: "Local file management (.rbxlx), saving and exporting arrive in Phase 4.",
+      newExpSoonDesc: "Project creation and the interactive 3D Viewport arrive in Phase 2.",
+      tplSoonDesc: "Opening templates in the interactive 3D editor arrives in Phase 2."
+    },
+    pt: {
+      file: "ARQUIVO", settings: "Configurações", infoTerms: "Info e Termos",
+      newExp: "Nova Experiência", recents: "Recentes", home: "Início", experiences: "Experiências",
+      templates: "Modelos", archive: "Arquivo", allTemplates: "Todos os Modelos",
+      recentExpTitle: "Minhas Experiências Recentes", seeAll: "Ver tudo",
+      noRecentTitle: "Nenhuma experiência recente", noRecentDesc: "Seus projetos aparecerão aqui quando você criar ou abrir um arquivo.",
+      openTemplate: "Abrir um Modelo", openTemplateSub: "Comece de uma base limpa ou de um modelo pronto.",
+      noRecentFiles: "Nenhum arquivo recente", noExpTitle: "Nenhuma experiência ainda",
+      noExpDesc: "Crie uma experiência ou conecte via Roblox OAuth em uma futura atualização.",
+      archiveEmpty: "O arquivo está vazio", archiveEmptyDesc: "Experiências arquivadas aparecerão aqui.",
+      sLang: "Idioma", sUi: "Interface e Tela", sControls: "Controles", sPerf: "Desempenho", sAbout: "Sobre",
+      closeSettings: "Fechar", appLangLabel: "Idioma do aplicativo", appLangDesc: "Altere o idioma dos menus instantaneamente.",
+      gridColsLabel: "Colunas de modelos", gridColsDesc: "Número de modelos exibidos por linha.",
+      animLabel: "Animações fluidas", animDesc: "Ative ou reduza as transições visuais.",
+      fpsLabel: "Limite de FPS (Editor 3D)", fpsDesc: "Preferência salva para o futuro Viewport 3D.",
+      aboutDesc: "Projeto independente e não oficial para Android.", viewTerms: "Ver Termos",
+      infoModalTitle: "Informações e Termos de Uso", continueBtn: "Continuar",
+      soonHeader: "Em breve", gotIt: "Entendido",
+      fileMenu: "Menu ARQUIVO", fileSoonDesc: "Gerenciamento de arquivos locais (.rbxlx) e exportação chegam na Fase 4.",
+      newExpSoonDesc: "A criação de projetos e o Viewport 3D interativo chegam na Fase 2.",
+      tplSoonDesc: "Abrir modelos no editor 3D interativo chega na Fase 2."
+    }
+  };
+
+  let curLang = localStorage.getItem('fe_lang') || 'es';
+  function t(k) { return (i18n[curLang] && i18n[curLang][k]) || i18n.es[k] || k; }
+
+  function applyLang() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      el.textContent = t(key);
+    });
+    document.getElementById('lang-select').value = curLang;
+  }
+
+  function setLang(lang) {
+    curLang = lang;
+    localStorage.setItem('fe_lang', lang);
+    applyLang();
+  }
+
+  function setCols(n) {
+    document.documentElement.style.setProperty('--grid-cols', n);
+    localStorage.setItem('fe_cols', n);
+  }
+
+  let animOn = localStorage.getItem('fe_anim') !== '0';
+  function toggleAnim() {
+    animOn = !animOn;
+    localStorage.setItem('fe_anim', animOn ? '1' : '0');
+    document.getElementById('toggle-anim').classList.toggle('on', animOn);
+    document.body.classList.toggle('reduced-motion', !animOn);
+  }
+
+  const savedCols = localStorage.getItem('fe_cols');
+  if (savedCols) { setCols(savedCols); document.getElementById('cols-select').value = savedCols; }
+  if (!animOn) { document.getElementById('toggle-anim').classList.remove('on'); document.body.classList.add('reduced-motion'); }
+
+  const templates = [
+    { name: "Baseplate", cat: "Blank", img: "templates/baseplate.webp" },
+    { name: "Classic Baseplate", cat: "Blank", img: "templates/classic_baseplate.webp" },
+    { name: "Flat Terrain", cat: "Blank", img: "templates/flat_terrain.webp" },
+    { name: "Platformer", cat: "Gameplay", img: "templates/platformer.webp" },
+    { name: "Laser Tag", cat: "Gameplay", img: "templates/laser_tag.webp" },
+    { name: "UGC Homestore", cat: "Themed", img: "templates/homestore.webp" },
+    { name: "FPS System", cat: "Gameplay", img: "templates/fps.webp" },
+    { name: "Racing", cat: "Gameplay", img: "templates/racing.webp" },
+    { name: "Classic Obby", cat: "Gameplay", img: "templates/obby.webp" },
+    { name: "Village", cat: "Themed", img: "templates/village.webp" },
+    { name: "Castle", cat: "Themed", img: "templates/castle.webp" },
+    { name: "Suburban", cat: "Themed", img: "templates/suburban.webp" },
+    { name: "Pirate Island", cat: "Themed", img: "templates/pirate.webp" },
+    { name: "Starting Place", cat: "Blank", img: "templates/starting.webp" },
+    { name: "Modern City", cat: "Themed", img: "templates/suburban.webp" }
+  ];
+
+  function renderList(containerId, list) {
+    document.getElementById(containerId).innerHTML = list.map((item, i) => `
+      <div class="template-card" style="animation-delay:${Math.min(i * 20, 200)}ms"
+           onclick="open3DPlace('${item.name.replace(/'/g, '')}', '${item.cat.toLowerCase()}')">
+        <div class="template-thumb"><img src="${item.img}" alt="${item.name}" loading="lazy" /></div>
+        <div class="template-name">${item.name}</div>
+      </div>
+    `).join('');
+  }
+
+  renderList('grid-templates', templates);
+  renderList('home-templates', templates.slice(0, 5));
+  applyLang();
+
+  function filterTemplates(cat, btn) {
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('templates-heading').textContent = cat === 'All' ? t('allTemplates') : cat + ' Templates';
+    const filtered = cat === 'All' ? templates : templates.filter(x => x.cat === cat);
+    renderList('grid-templates', filtered);
+  }
+
+  function switchAgentSub(which) {
+    document.getElementById('ag-sub-mcp').style.display = which === 'mcp' ? 'block' : 'none';
+    document.getElementById('ag-sub-perms').style.display = which === 'perms' ? 'block' : 'none';
+    document.getElementById('ag-btn-mcp').classList.toggle('active', which === 'mcp');
+    document.getElementById('ag-btn-perms').classList.toggle('active', which === 'perms');
+  }
+  function pickSeg(btn) {
+    btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /* Exact Studio Settings Dialog Controller */
+  function openStudioConfig() { document.getElementById('st-cfg-modal').classList.add('open'); }
+  function closeStudioConfig() { document.getElementById('st-cfg-modal').classList.remove('open'); }
+  function pickCfgCat(btn, cat) {
+    document.querySelectorAll('.st-cfg-cat').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  function filterStudioConfig(q) {
+    const low = (q || '').toLowerCase();
+    document.querySelectorAll('#st-cfg-list .st-cfg-row').forEach(r => {
+      r.style.display = r.textContent.toLowerCase().includes(low) ? 'flex' : 'none';
+    });
+  }
+
+  function toggleTopMenu(id, ev) {
+    ev.stopPropagation();
+    const el = document.getElementById(id);
+    const wasOpen = el.classList.contains('open');
+    closeTopMenus();
+    if (!wasOpen) el.classList.add('open');
+  }
+  function closeTopMenus() {
+    document.querySelectorAll('.menu-drop').forEach(m => m.classList.remove('open'));
+  }
+  document.addEventListener('click', closeTopMenus);
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  }
+
+  /* Settings Overlay */
+  function openSettings() { document.getElementById('settings-overlay').classList.add('open'); }
+  function closeSettings() { document.getElementById('settings-overlay').classList.remove('open'); }
+  function switchSettings(id, btn) {
+    document.querySelectorAll('.s-section').forEach(s => s.classList.remove('active'));
+    document.getElementById('s-' + id).classList.add('active');
+    document.querySelectorAll('.s-nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /* Terms & Info Modal */
+  const checks = { 1: false, 2: false };
+  let termsAccepted = localStorage.getItem('forge_terms_accepted') === '1';
+
+  function toggleCheck(id) {
+    checks[id] = !checks[id];
+    document.getElementById('chk-' + id).classList.toggle('checked', checks[id]);
+    document.getElementById('btn-accept').disabled = !(checks[1] && checks[2]);
+  }
+
+  function openInfoModal(requireAccept) {
+    if (termsAccepted) {
+      checks[1] = true; checks[2] = true;
+      document.getElementById('chk-1').classList.add('checked');
+      document.getElementById('chk-2').classList.add('checked');
+      document.getElementById('btn-accept').disabled = false;
+    }
+    document.getElementById('info-close-btn').style.visibility = (requireAccept && !termsAccepted) ? 'hidden' : 'visible';
+    document.getElementById('info-modal').classList.add('open');
+  }
+
+  function tryCloseInfo() {
+    if (termsAccepted) document.getElementById('info-modal').classList.remove('open');
+  }
+
+  function acceptTerms() {
+    if (!(checks[1] && checks[2])) return;
+    termsAccepted = true;
+    localStorage.setItem('forge_terms_accepted', '1');
+    document.getElementById('info-modal').classList.remove('open');
+    document.getElementById('signin-screen').classList.add('hide');
+  }
+
+  /* Sign In Loading ("Signing you in...") -> Random Auth Error (30% on 1st try) or Early Access */
+  let signInAttempts = 0;
+  function startSignInFlow() {
+    const card = document.getElementById('signin-card');
+    card.classList.add('loading');
+    signInAttempts++;
+    setTimeout(() => {
+      if (signInAttempts === 1 && Math.random() < 0.35) {
+        document.getElementById('auth-err-modal').classList.add('open');
+      } else {
+        openEarlyModal();
+      }
+    }, 1300);
+  }
+  function closeAuthErr() {
+    document.getElementById('auth-err-modal').classList.remove('open');
+    document.getElementById('signin-card').classList.remove('loading');
+  }
+  function retrySignIn() {
+    document.getElementById('auth-err-modal').classList.remove('open');
+    setTimeout(() => openEarlyModal(), 900);
+  }
+  function openEarlyModal() { document.getElementById('early-modal').classList.add('open'); }
+  function closeEarlyModal() {
+    document.getElementById('early-modal').classList.remove('open');
+    document.getElementById('signin-card').classList.remove('loading');
+  }
+  function proceedToAuthMode() {
+    document.getElementById('early-modal').classList.remove('open');
+    const savedCid = localStorage.getItem('fe_oauth_cid');
+    if (savedCid) {
+      /* Already configured: skip mode selector and launch Roblox OAuth directly */
+      document.getElementById('oauth-client-id').value = savedCid;
+      document.getElementById('oauth-client-secret').value = localStorage.getItem('fe_oauth_secret') || '';
+      launchRealRobloxOAuth();
+      return;
+    }
+    document.getElementById('auth-mode-step1').style.display = 'flex';
+    document.getElementById('auth-mode-step2').style.display = 'none';
+    document.getElementById('auth-mode-modal').classList.add('open');
+  }
+  function closeAuthMode() {
+    document.getElementById('auth-mode-modal').classList.remove('open');
+    document.getElementById('signin-card').classList.remove('loading');
+  }
+  function enterOfflineMode() {
+    document.getElementById('auth-mode-modal').classList.remove('open');
+    document.getElementById('signin-screen').classList.add('hide');
+    updateUserUI({ name: 'Usuario Offline', preferred_username: 'offline', sub: 'Modo local', picture: 'icon.jpg', profile: 'https://www.roblox.com/home' });
+  }
+  function showRealOAuthStep() {
+    const savedCid = localStorage.getItem('fe_oauth_cid');
+    if (savedCid) {
+      document.getElementById('oauth-client-id').value = savedCid;
+      document.getElementById('oauth-client-secret').value = localStorage.getItem('fe_oauth_secret') || '';
+      launchRealRobloxOAuth();
+      return;
+    }
+    document.getElementById('auth-mode-step1').style.display = 'none';
+    document.getElementById('auth-mode-step2').style.display = 'flex';
+  }
+  function openOAuthConfig() {
+    document.getElementById('oauth-client-id').value = localStorage.getItem('fe_oauth_cid') || '';
+    document.getElementById('oauth-client-secret').value = localStorage.getItem('fe_oauth_secret') || '';
+    document.getElementById('auth-mode-step1').style.display = 'none';
+    document.getElementById('auth-mode-step2').style.display = 'flex';
+    document.getElementById('auth-mode-modal').classList.add('open');
+  }
+  function backToAuthChoice() {
+    document.getElementById('auth-mode-step2').style.display = 'none';
+    document.getElementById('auth-mode-step1').style.display = 'flex';
+  }
+  async function launchRealRobloxOAuth() {
+    const cid = (document.getElementById('oauth-client-id').value || localStorage.getItem('fe_oauth_cid') || '').trim();
+    const secret = (document.getElementById('oauth-client-secret').value || localStorage.getItem('fe_oauth_secret') || '').trim();
+    if (!cid) {
+      alert('Ingresa tu Client ID de Roblox OAuth 2.0 (puedes crearlo gratis en Creator Dashboard).');
+      return;
+    }
+    localStorage.setItem('fe_oauth_cid', cid);
+    if (secret) localStorage.setItem('fe_oauth_secret', secret);
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const verifier = btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    localStorage.setItem('fe_pkce_verifier', verifier);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const stateBytes = new Uint8Array(16);
+    crypto.getRandomValues(stateBytes);
+    const state = Array.from(stateBytes, b => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('fe_oauth_state', state);
+    if (window.AndroidOAuth && window.AndroidOAuth.startLocalServer) {
+      window.AndroidOAuth.startLocalServer();
+    }
+    const redirect = encodeURIComponent('http://localhost:48291/callback');
+    const scope = encodeURIComponent('openid profile');
+    const url = `https://apis.roblox.com/oauth/v1/authorize?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirect}&response_type=code&scope=${scope}&state=${encodeURIComponent(state)}&code_challenge=${challenge}&code_challenge_method=S256`;
+    window.location.href = url;
+  }
+
+  let lastHandledOAuthCode = null;
+  window.onRobloxOAuthCallback = function(code, err) {
+    if (code) {
+      if (lastHandledOAuthCode === code) return;
+      lastHandledOAuthCode = code;
+      localStorage.setItem('fe_oauth_code', code);
+      document.getElementById('auth-mode-modal').classList.remove('open');
+      document.getElementById('signin-screen').classList.add('hide');
+      document.getElementById('top-username').textContent = 'Cargando perfil...';
+      const cid = localStorage.getItem('fe_oauth_cid') || '';
+      const secret = localStorage.getItem('fe_oauth_secret') || '';
+      const verifier = localStorage.getItem('fe_pkce_verifier') || '';
+      if (window.AndroidOAuth && window.AndroidOAuth.fetchUserProfile) {
+        window.AndroidOAuth.fetchUserProfile(cid, secret, code, verifier);
+      }
+    } else if (err) {
+      alert('Inicio de sesión cancelado o con error: ' + err);
+    }
+  };
+
+  window.onRobloxGamesLoaded = function(jsonStr) {
+    try {
+      const games = JSON.parse(jsonStr);
+      localStorage.setItem('fe_user_games', jsonStr);
+      renderUserGames(games);
+    } catch (e) {}
+  };
+
+  function renderUserGames(games) {
+    if (!games || !games.length) return;
+    const html = '<div class="template-grid" style="margin-bottom:22px;">' + games.map((g, i) => `
+      <div class="template-card" style="animation-delay:${Math.min(i * 25, 200)}ms"
+           onclick="open3DPlace('${g.name.replace(/'/g, '')}', 'experience')">
+        <div class="template-thumb"><img src="${g.icon || 'templates/baseplate.webp'}" alt="${g.name}" loading="lazy" /></div>
+        <div class="template-name">${g.name}</div>
+      </div>
+    `).join('') + '</div>';
+    document.getElementById('home-recent-container').innerHTML = html;
+    document.getElementById('all-exp-container').innerHTML = html;
+  }
+
+  /* Restore saved profile & games on launch if already signed in */
+  (function restoreSavedProfile() {
+    const saved = localStorage.getItem('fe_user_profile');
+    if (saved) {
+      try { updateUserUI(JSON.parse(saved)); } catch (e) {}
+    }
+    const savedGames = localStorage.getItem('fe_user_games');
+    if (savedGames) {
+      try { renderUserGames(JSON.parse(savedGames)); } catch (e) {}
+    }
+  })();
+
+  window.onRobloxProfileLoaded = function(jsonStr) {
+    try {
+      const u = JSON.parse(jsonStr);
+      if (u.error) {
+        updateUserUI({ name: 'Roblox OAuth', preferred_username: 'autenticado', sub: 'Conectado (' + u.error + ')', picture: 'icon.jpg', profile: 'https://www.roblox.com/home' });
+        return;
+      }
+      localStorage.setItem('fe_user_profile', jsonStr);
+      updateUserUI(u);
+    } catch (e) {}
+  };
+
+  function updateUserUI(u) {
+    const display = u.name || u.nickname || u.preferred_username || 'Usuario';
+    const handle = u.preferred_username ? '@' + u.preferred_username : '@usuario';
+    const avatar = u.picture || 'icon.jpg';
+    const idText = u.sub ? 'ID: ' + u.sub : 'Modo local';
+    const profUrl = u.profile || (u.sub && /^\d+$/.test(String(u.sub)) ? 'https://www.roblox.com/users/' + u.sub + '/profile' : 'https://www.roblox.com/home');
+    document.getElementById('top-username').textContent = display;
+    document.getElementById('top-avatar').src = avatar;
+    const sbU = document.getElementById('sb-username'); if (sbU) sbU.textContent = display;
+    const sbA = document.getElementById('sb-avatar'); if (sbA) sbA.src = avatar;
+    const wt = document.getElementById('welcome-title'); if (wt) wt.textContent = 'Te damos la bienvenida, ' + display;
+    const stAv = document.getElementById('st-top-avatar');
+    if (stAv) stAv.src = avatar;
+    document.getElementById('prof-avatar').src = avatar;
+    document.getElementById('prof-name').textContent = display;
+    document.getElementById('prof-handle').textContent = handle;
+    document.getElementById('prof-id').textContent = idText;
+    document.getElementById('prof-link').href = profUrl;
+  }
+
+  function openProfileModal() { document.getElementById('profile-modal').classList.add('open'); }
+  function closeProfileModal() { document.getElementById('profile-modal').classList.remove('open'); }
+  function signOutToLogin() {
+    closeProfileModal();
+    localStorage.removeItem('fe_user_profile');
+    document.getElementById('signin-card').classList.remove('loading');
+    document.getElementById('signin-screen').classList.remove('hide');
+  }
+  function enterFromEarly() { proceedToAuthMode(); }
+
+  /* ==================== PHASE 2: WEBGL 3D ENGINE (VIEW & FREE CAMERA) ==================== */
+  let glRunning = false, glCtx = null, glProg = null, glScene = [];
+  const cam = { x: 0, y: 10, z: 26, yaw: 0, pitch: -0.28 };
+  const moveInput = { x: 0, z: 0, y: 0 };
+
+  let selectedIdx = -1;
+  let currentStudioTool = 'Select';
+
+  function setStudioTool(btn, name) {
+    currentStudioTool = name;
+    document.querySelectorAll('.st-ribbon-tools .st-tool').forEach((b, i) => { if (i < 5) b.classList.remove('active'); });
+    btn.classList.add('active');
+    updateGizmoBar();
+  }
+
+  function updateGizmoBar() {
+    const bar = document.getElementById('gizmo-bar');
+    if (!bar) return;
+    const show = selectedIdx >= 0 && (currentStudioTool === 'Move' || currentStudioTool === 'Scale');
+    bar.classList.toggle('show', show);
+    document.getElementById('gz-mode').textContent = currentStudioTool;
+  }
+
+  function applyGizmo(axis, dir) {
+    if (selectedIdx < 0 || !glScene[selectedIdx]) return;
+    const o = glScene[selectedIdx];
+    const step = 1.0;
+    if (currentStudioTool === 'Move') {
+      o.pos[axis] = +(o.pos[axis] + dir * step).toFixed(1);
+    } else if (currentStudioTool === 'Scale') {
+      o.size[axis] = Math.max(0.5, +(o.size[axis] + dir * step).toFixed(1));
+    }
+    renderProps();
+  }
+
+  function toggleMatPop() {
+    if (selectedIdx < 0) { pushNotif('Material', 'Selecciona una pieza en Explorer primero.'); return; }
+    document.getElementById('mat-pop').classList.toggle('open');
+  }
+  function setPartMat(matId, label) {
+    if (selectedIdx >= 0 && glScene[selectedIdx]) {
+      glScene[selectedIdx].isGrid = matId;
+      pushNotif('Material aplicado', glScene[selectedIdx].name + ' → ' + label);
+    }
+    document.getElementById('mat-pop').classList.remove('open');
+  }
+  function pickSelectedColor() {
+    if (selectedIdx < 0) { pushNotif('Color', 'Selecciona una pieza en Explorer primero.'); return; }
+    const ci = document.getElementById('ribbon-color-in');
+    ci.value = rgbToHex(glScene[selectedIdx].col);
+    ci.click();
+  }
+
+  /* Live Roblox Creator Store Toolbox */
+  function runToolboxSearch(kw) {
+    document.getElementById('tb-search').value = kw;
+    document.getElementById('tb-results-hdr').textContent = kw ? ('Results: ' + kw) : 'Creator Store Models';
+    document.getElementById('tb-live-grid').innerHTML = '<div style="grid-column:1/-1;font-size:10px;color:#8E929B;text-align:center;padding:12px 0;">Buscando en Roblox...</div>';
+    if (window.AndroidOAuth && window.AndroidOAuth.searchToolbox) {
+      window.AndroidOAuth.searchToolbox(kw || '');
+    }
+  }
+  window.onToolboxLoaded = function(jsonStr) {
+    try {
+      const items = JSON.parse(jsonStr);
+      const grid = document.getElementById('tb-live-grid');
+      if (!items.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;font-size:10px;color:#8E929B;text-align:center;padding:12px 0;">Sin resultados.</div>';
+        return;
+      }
+      grid.innerHTML = items.map(it => `
+        <div class="template-card" style="padding:3px;" onclick="insertToolboxModel('${it.name.replace(/'/g,'')}')">
+          <div class="template-thumb"><img src="${it.icon || 'templates/baseplate.webp'}" loading="lazy" /></div>
+          <div class="template-name" style="font-size:9px;">${it.name}</div>
+        </div>
+      `).join('');
+    } catch (e) {}
+  };
+  function insertToolboxModel(name) {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    glScene.push({
+      name: name,
+      pos: [+(cam.x + fx * 10).toFixed(1), Math.max(1.5, +(cam.y - 1).toFixed(1)), +(cam.z + fz * 10).toFixed(1)],
+      size: [4, 3, 4],
+      col: [0.32, 0.58, 0.95],
+      isGrid: 0
+    });
+    selectedIdx = glScene.length - 1;
+    renderExplorer();
+    renderProps();
+    updateGizmoBar();
+    pushNotif('Toolbox', name + ' insertado en Workspace.');
+  }
+
+  function toggleStudioPane(which) {
+    if (which === 'toolbox') {
+      const tb = document.getElementById('st-toolbox');
+      tb.classList.toggle('open');
+      document.getElementById('btn-tog-tb').classList.toggle('active', tb.classList.contains('open'));
+      return;
+    }
+    const pExp = document.getElementById('st-pane-explorer');
+    const pProp = document.getElementById('st-pane-props');
+    if (which === 'explorer') {
+      pExp.classList.toggle('hidden');
+      document.getElementById('btn-tog-exp').classList.toggle('active', !pExp.classList.contains('hidden'));
+    } else if (which === 'props') {
+      pProp.classList.toggle('hidden');
+      document.getElementById('btn-tog-prop').classList.toggle('active', !pProp.classList.contains('hidden'));
+    }
+    const bothHidden = pExp.classList.contains('hidden') && pProp.classList.contains('hidden');
+    document.getElementById('st-right-dock').classList.toggle('hidden', bothHidden);
+  }
+
+  /* Studio Notifications System */
+  const studioNotifs = [
+    { t: 'Forge Edit Indev 0.0.04', d: 'Workspace 3D y Next-Gen UI inicializados correctamente.' },
+    { t: 'Baseplate listo', d: 'Usa el joystick izquierdo para volar y desliza para rotar la cámara.' }
+  ];
+  function pushNotif(title, desc) {
+    studioNotifs.unshift({ t: title, d: desc });
+    const dot = document.getElementById('notif-dot');
+    if (dot) dot.style.display = 'block';
+    renderNotifs();
+    const toast = document.getElementById('st-toast');
+    if (toast) {
+      toast.textContent = title + ' — ' + desc;
+      toast.classList.add('show');
+      clearTimeout(toast._tm);
+      toast._tm = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+  }
+  function renderNotifs() {
+    const el = document.getElementById('notif-list');
+    if (!el) return;
+    el.innerHTML = studioNotifs.length
+      ? studioNotifs.map(n => `<div class="notif-item"><p class="notif-item-t">${n.t}</p><p class="notif-item-d">${n.d}</p></div>`).join('')
+      : '<div class="notif-item"><p class="notif-item-d">No hay notificaciones nuevas.</p></div>';
+  }
+  function toggleNotifs() {
+    const p = document.getElementById('notif-pop');
+    p.classList.toggle('open');
+    if (p.classList.contains('open')) {
+      const dot = document.getElementById('notif-dot');
+      if (dot) dot.style.display = 'none';
+      renderNotifs();
+    }
+  }
+  function clearNotifs() { studioNotifs.length = 0; renderNotifs(); }
+
+  function addStudioPart() {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    const n = glScene.length - 1;
+    glScene.push({
+      name: 'Part ' + n,
+      pos: [+(cam.x + fx * 10).toFixed(1), Math.max(1, +(cam.y - 1).toFixed(1)), +(cam.z + fz * 10).toFixed(1)],
+      size: [4, 2, 4],
+      col: [0.64, 0.65, 0.67]
+    });
+    selectedIdx = glScene.length - 1;
+    renderExplorer();
+    renderProps();
+    pushNotif('Part creada', 'Part ' + n + ' añadida a Workspace.');
+  }
+
+  function svcSvg(type) {
+    if (type === 'Workspace') return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`;
+    if (type === 'Part') return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>`;
+    if (type === 'Players') return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>`;
+    if (type === 'Lighting') return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2"><circle cx="12" cy="10" r="5"/><path d="M9 18h6M10 21h4"/></svg>`;
+    if (type === 'ServerScriptService' || type === 'ServerStorage') return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+    if (type === 'Chat') return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+    return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+  }
+
+  function renderExplorer() {
+    const q = (document.getElementById('exp-search').value || '').toLowerCase();
+    const services = ['Players', 'Lighting', 'MaterialService', 'ReplicatedFirst', 'ReplicatedStorage', 'ServerScriptService', 'ServerStorage', 'StarterGui', 'StarterPack', 'StarterPlayer', 'Teams', 'SoundService', 'Chat'];
+    let html = `<div class="st-node"><span style="font-size:9px;color:#8E929B;">▾</span>${svcSvg('Workspace')}<span>Workspace</span></div>`;
+    glScene.forEach((o, i) => {
+      const nm = o.name || (i === 0 ? 'Baseplate' : i === 1 ? 'SpawnLocation' : 'Part ' + i);
+      o.name = nm;
+      if (q && !nm.toLowerCase().includes(q)) return;
+      html += `<div class="st-node child ${i === selectedIdx ? 'selected' : ''}" onclick="selectSceneObj(${i})">${svcSvg('Part')}<span>${nm}</span></div>`;
+    });
+    services.forEach(s => {
+      if (q && !s.toLowerCase().includes(q)) return;
+      html += `<div class="st-node"><span style="font-size:9px;color:#8E929B;">▸</span>${svcSvg(s)}<span>${s}</span></div>`;
+    });
+    document.getElementById('exp-tree').innerHTML = html;
+  }
+
+  function selectSceneObj(i) {
+    selectedIdx = i;
+    renderExplorer();
+    renderProps();
+    updateGizmoBar();
+  }
+
+  function rgbToHex(c) {
+    const h = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+    return '#' + h(c[0]) + h(c[1]) + h(c[2]);
+  }
+  function hexToRgb(hex) {
+    return [parseInt(hex.slice(1,3),16)/255, parseInt(hex.slice(3,5),16)/255, parseInt(hex.slice(5,7),16)/255];
+  }
+
+  function renderProps() {
+    const el = document.getElementById('props-panel');
+    if (selectedIdx < 0 || !glScene[selectedIdx]) {
+      el.innerHTML = '<p style="color:var(--muted); margin:6px 0;">Selecciona un objeto en Explorer.</p>';
+      return;
+    }
+    const o = glScene[selectedIdx];
+    el.innerHTML = `
+      <div class="st-prop-row"><span>Name</span><input class="st-prop-in" value="${o.name}" oninput="glScene[${selectedIdx}].name=this.value; renderExplorer();" /></div>
+      <div class="st-prop-row"><span>Pos X</span><input class="st-prop-in" type="number" step="0.5" value="${o.pos[0]}" oninput="glScene[${selectedIdx}].pos[0]=+this.value||0" /></div>
+      <div class="st-prop-row"><span>Pos Y</span><input class="st-prop-in" type="number" step="0.5" value="${o.pos[1]}" oninput="glScene[${selectedIdx}].pos[1]=+this.value||0" /></div>
+      <div class="st-prop-row"><span>Pos Z</span><input class="st-prop-in" type="number" step="0.5" value="${o.pos[2]}" oninput="glScene[${selectedIdx}].pos[2]=+this.value||0" /></div>
+      <div class="st-prop-row"><span>Size X</span><input class="st-prop-in" type="number" step="0.5" value="${o.size[0]}" oninput="glScene[${selectedIdx}].size[0]=Math.max(0.2,+this.value||1)" /></div>
+      <div class="st-prop-row"><span>Size Y</span><input class="st-prop-in" type="number" step="0.5" value="${o.size[1]}" oninput="glScene[${selectedIdx}].size[1]=Math.max(0.2,+this.value||1)" /></div>
+      <div class="st-prop-row"><span>Size Z</span><input class="st-prop-in" type="number" step="0.5" value="${o.size[2]}" oninput="glScene[${selectedIdx}].size[2]=Math.max(0.2,+this.value||1)" /></div>
+      <div class="st-prop-row"><span>Color</span><input class="st-prop-in" type="color" value="${rgbToHex(o.col)}" oninput="glScene[${selectedIdx}].col=hexToRgb(this.value)" /></div>
+      ${selectedIdx > 0 ? `<button class="btn-secondary" style="margin-top:8px;padding:6px;font-size:11px;color:#F87171;" onclick="glScene.splice(${selectedIdx},1); selectedIdx=-1; renderExplorer(); renderProps();">Eliminar objeto</button>` : ''}
+    `;
+  }
+
+  function open3DPlace(title, kind) {
+    const view = document.getElementById('studio-view');
+    const load = document.getElementById('studio-loading');
+    document.getElementById('studio-place-name').textContent = title;
+    document.getElementById('studio-load-title').textContent = 'Opening ' + title + '...';
+    document.getElementById('studio-load-sub').textContent = 'Loading Workspace & 3D Geometry...';
+    load.classList.remove('hide');
+    view.classList.add('open');
+
+    cam.x = 0; cam.y = 11; cam.z = 26; cam.yaw = 0; cam.pitch = -0.3;
+    buildSceneForTemplate(title, kind);
+    selectedIdx = -1;
+    renderExplorer();
+    renderProps();
+    updateGizmoBar();
+    initWebGL();
+    runToolboxSearch('');
+
+    setTimeout(() => { document.getElementById('studio-load-sub').textContent = 'Rendering 3D Viewport...'; }, 450);
+    setTimeout(() => { load.classList.add('hide'); }, 950);
+  }
+
+  function close3DPlace() {
+    glRunning = false;
+    document.getElementById('studio-view').classList.remove('open');
+  }
+
+  function buildSceneForTemplate(title, kind) {
+    const low = title.toLowerCase();
+    glScene = [];
+    /* Baseplate (isGrid=1 for procedural Roblox stud checkerboard!) */
+    const floorColor = low.includes('terrain') || low.includes('village') || low.includes('castle') ? [0.34, 0.52, 0.26] : [0.43, 0.46, 0.52];
+    glScene.push({ name: 'Baseplate', pos: [0, -0.5, 0], size: [240, 1, 240], col: floorColor, isGrid: 1 });
+    /* SpawnLocation (exact centered white pad + dark sunburst center!) */
+    glScene.push({ name: 'SpawnLocation', pos: [0, 0.25, 0], size: [6, 0.5, 6], col: [0.88, 0.90, 0.93], isGrid: 0 });
+    glScene.push({ name: 'SpawnDecal', pos: [0, 0.52, 0], size: [2.6, 0.04, 2.6], col: [0.16, 0.18, 0.22], isGrid: 0 });
+    if (low.includes('obby') || low.includes('platform')) {
+      const cols = [[0.2,0.75,0.95],[0.55,0.35,0.95],[0.95,0.62,0.15],[0.2,0.82,0.55],[0.95,0.3,0.45]];
+      for (let i = 0; i < 8; i++) {
+        glScene.push({ name: 'Stage ' + (i+1), pos: [Math.sin(i * 0.9) * 5, 2 + i * 2.2, -10 - i * 7], size: [5, 1, 5], col: cols[i % cols.length], isGrid: 0 });
+      }
+    }
+  }
+
+  function initWebGL() {
+    const canvas = document.getElementById('gl-canvas');
+    if (!glCtx) {
+      glCtx = canvas.getContext('webgl');
+      if (!glCtx) return;
+      const vs = `attribute vec3 aPos; attribute vec3 aNorm; uniform mat4 uMVP; uniform mat4 uModel;
+        varying vec3 vNorm; varying vec3 vWorld;
+        void main(){ vec4 wp = uModel * vec4(aPos, 1.0); vWorld = wp.xyz; vNorm = mat3(uModel) * aNorm; gl_Position = uMVP * vec4(aPos, 1.0); }`;
+      const fs = `precision mediump float; uniform vec3 uCol; uniform float uGrid; varying vec3 vNorm; varying vec3 vWorld;
+        void main(){
+          vec3 l = normalize(vec3(0.45, 0.92, 0.5));
+          float d = max(dot(normalize(vNorm), l), 0.0);
+          vec3 base = uCol;
+          if (uGrid > 0.5 && uGrid < 1.5) {
+            float gx = floor(vWorld.x / 4.0);
+            float gz = floor(vWorld.z / 4.0);
+            float chk = mod(gx + gz, 2.0);
+            base = mix(uCol * 0.88, uCol * 1.08, chk);
+            float bx = abs(fract(vWorld.x / 4.0) - 0.5);
+            float bz = abs(fract(vWorld.z / 4.0) - 0.5);
+            if (bx > 0.47 || bz > 0.47) base *= 0.90;
+          } else if (uGrid > 1.5 && uGrid < 2.5) {
+            /* Neon */
+            gl_FragColor = vec4(min(uCol * 1.45 + 0.15, vec3(1.0)), 1.0);
+            return;
+          } else if (uGrid > 2.5 && uGrid < 3.5) {
+            /* Metal */
+            base = uCol * (0.75 + 0.55 * pow(d, 2.0));
+          } else if (uGrid > 3.5 && uGrid < 4.5) {
+            /* Wood */
+            float grain = sin(vWorld.x * 6.0 + sin(vWorld.z * 2.0)) * 0.08;
+            base = uCol + vec3(grain);
+          } else if (uGrid > 4.5) {
+            /* Brick */
+            float row = floor(vWorld.y * 1.5);
+            float bx = fract(vWorld.x * 0.75 + mod(row, 2.0) * 0.5);
+            float by = fract(vWorld.y * 1.5);
+            if (bx < 0.08 || by < 0.1) base *= 0.72;
+          }
+          vec3 c = base * (0.48 + 0.52 * d);
+          float dist = length(vWorld.xz);
+          float fog = clamp((dist - 55.0) / 85.0, 0.0, 1.0);
+          vec3 sky = vec3(0.62, 0.78, 0.92);
+          gl_FragColor = vec4(mix(c, sky, fog), 1.0);
+        }`;
+      const compile = (type, src) => { const s = glCtx.createShader(type); glCtx.shaderSource(s, src); glCtx.compileShader(s); return s; };
+      glProg = glCtx.createProgram();
+      glCtx.attachShader(glProg, compile(glCtx.VERTEX_SHADER, vs));
+      glCtx.attachShader(glProg, compile(glCtx.FRAGMENT_SHADER, fs));
+      glCtx.linkProgram(glProg);
+      glCtx.useProgram(glProg);
+
+      const p = [
+        -0.5,-0.5, 0.5,  0.5,-0.5, 0.5,  0.5, 0.5, 0.5, -0.5, 0.5, 0.5,
+        -0.5,-0.5,-0.5, -0.5, 0.5,-0.5,  0.5, 0.5,-0.5,  0.5,-0.5,-0.5,
+        -0.5, 0.5,-0.5, -0.5, 0.5, 0.5,  0.5, 0.5, 0.5,  0.5, 0.5,-0.5,
+        -0.5,-0.5,-0.5,  0.5,-0.5,-0.5,  0.5,-0.5, 0.5, -0.5,-0.5, 0.5,
+         0.5,-0.5,-0.5,  0.5, 0.5,-0.5,  0.5, 0.5, 0.5,  0.5,-0.5, 0.5,
+        -0.5,-0.5,-0.5, -0.5,-0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5,-0.5
+      ];
+      const n = [
+         0,0,1, 0,0,1, 0,0,1, 0,0,1,  0,0,-1, 0,0,-1, 0,0,-1, 0,0,-1,
+         0,1,0, 0,1,0, 0,1,0, 0,1,0,  0,-1,0, 0,-1,0, 0,-1,0, 0,-1,0,
+         1,0,0, 1,0,0, 1,0,0, 1,0,0, -1,0,0, -1,0,0, -1,0,0, -1,0,0
+      ];
+      const idx = [0,1,2,0,2,3, 4,5,6,4,6,7, 8,9,10,8,10,11, 12,13,14,12,14,15, 16,17,18,16,18,19, 20,21,22,20,22,23];
+      const bindBuf = (data, attr, sz) => {
+        const b = glCtx.createBuffer(); glCtx.bindBuffer(glCtx.ARRAY_BUFFER, b);
+        glCtx.bufferData(glCtx.ARRAY_BUFFER, new Float32Array(data), glCtx.STATIC_DRAW);
+        const loc = glCtx.getAttribLocation(glProg, attr);
+        glCtx.enableVertexAttribArray(loc); glCtx.vertexAttribPointer(loc, sz, glCtx.FLOAT, false, 0, 0);
+      };
+      bindBuf(p, 'aPos', 3); bindBuf(n, 'aNorm', 3);
+      const ib = glCtx.createBuffer(); glCtx.bindBuffer(glCtx.ELEMENT_ARRAY_BUFFER, ib);
+      glCtx.bufferData(glCtx.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), glCtx.STATIC_DRAW);
+      glCtx.enable(glCtx.DEPTH_TEST);
+    }
+
+    if (!glRunning) {
+      glRunning = true;
+      requestAnimationFrame(render3DFrame);
+    }
+  }
+
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++)
+      o[j*4+i] = a[i]*b[j*4] + a[4+i]*b[j*4+1] + a[8+i]*b[j*4+2] + a[12+i]*b[j*4+3];
+    return o;
+  }
+
+  function render3DFrame() {
+    if (!glRunning || !glCtx) return;
+    const c = document.getElementById('gl-canvas');
+    const w = c.clientWidth || window.innerWidth, h = c.clientHeight || window.innerHeight;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; glCtx.viewport(0, 0, w, h); }
+
+    /* Move camera smoothly from joystick & elevation buttons */
+    const spd = 0.42;
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    cam.x += (fx * -moveInput.z + rx * moveInput.x) * spd;
+    cam.z += (fz * -moveInput.z + rz * moveInput.x) * spd;
+    cam.y = Math.max(1.2, cam.y + moveInput.y * spd);
+    document.getElementById('studio-coords').textContent = `X: ${cam.x.toFixed(1)}  Y: ${cam.y.toFixed(1)}  Z: ${cam.z.toFixed(1)}`;
+
+    glCtx.clearColor(0.62, 0.78, 0.92, 1.0);
+    glCtx.clear(glCtx.COLOR_BUFFER_BIT | glCtx.DEPTH_BUFFER_BIT);
+
+    const aspect = w / Math.max(1, h), f = 1 / Math.tan(Math.PI / 6), near = 0.2, far = 400;
+    const proj = new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,(2*far*near)/(near-far),0]);
+    const cy = Math.cos(-cam.yaw), sy = Math.sin(-cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const rotY = new Float32Array([cy,0,-sy,0, 0,1,0,0, sy,0,cy,0, 0,0,0,1]);
+    const rotX = new Float32Array([1,0,0,0, 0,cp,sp,0, 0,-sp,cp,0, 0,0,0,1]);
+    const trans = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -cam.x,-cam.y,-cam.z,1]);
+    const vp = mat4Mul(proj, mat4Mul(rotX, mat4Mul(rotY, trans)));
+
+    const uMVP = glCtx.getUniformLocation(glProg, 'uMVP');
+    const uModel = glCtx.getUniformLocation(glProg, 'uModel');
+    const uCol = glCtx.getUniformLocation(glProg, 'uCol');
+    const uGrid = glCtx.getUniformLocation(glProg, 'uGrid');
+
+    for (let idx = 0; idx < glScene.length; idx++) {
+      const obj = glScene[idx];
+      const m = new Float32Array([
+        obj.size[0],0,0,0, 0,obj.size[1],0,0, 0,0,obj.size[2],0,
+        obj.pos[0],obj.pos[1],obj.pos[2],1
+      ]);
+      glCtx.uniformMatrix4fv(uMVP, false, mat4Mul(vp, m));
+      glCtx.uniformMatrix4fv(uModel, false, m);
+      const col = (idx === selectedIdx) ? [Math.min(1, obj.col[0]*0.7 + 0.25), Math.min(1, obj.col[1]*0.7 + 0.45), Math.min(1, obj.col[2]*0.7 + 0.95)] : obj.col;
+      glCtx.uniform3fv(uCol, col);
+      glCtx.uniform1f(uGrid, obj.isGrid || 0.0);
+      glCtx.drawElements(glCtx.TRIANGLES, 36, glCtx.UNSIGNED_SHORT, 0);
+    }
+    requestAnimationFrame(render3DFrame);
+  }
+
+  /* Touch look-around + flight joystick + up/down */
+  (function initViewportTouch() {
+    const c = document.getElementById('gl-canvas');
+    let lookId = null, lx = 0, ly = 0;
+    c.addEventListener('pointerdown', e => { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', e => {
+      if (e.pointerId !== lookId) return;
+      cam.yaw -= (e.clientX - lx) * 0.0055;
+      cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch - (e.clientY - ly) * 0.0055));
+      lx = e.clientX; ly = e.clientY;
+    });
+    c.addEventListener('pointerup', e => { if (e.pointerId === lookId) lookId = null; });
+
+    const joy = document.getElementById('vp-joy'), knob = document.getElementById('vp-joy-knob');
+    let jId = null;
+    function setJoy(cx, cy) {
+      const r = joy.getBoundingClientRect();
+      let dx = cx - (r.left + r.width/2), dy = cy - (r.top + r.height/2);
+      const max = 32, d = Math.hypot(dx, dy);
+      if (d > max) { dx = dx/d*max; dy = dy/d*max; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      moveInput.x = dx / max; moveInput.z = dy / max;
+    }
+    joy.addEventListener('pointerdown', e => { jId = e.pointerId; joy.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+    joy.addEventListener('pointermove', e => { if (e.pointerId === jId) setJoy(e.clientX, e.clientY); });
+    joy.addEventListener('pointerup', e => { if (e.pointerId === jId) { jId = null; knob.style.transform = 'translate(0,0)'; moveInput.x = 0; moveInput.z = 0; } });
+
+    const up = document.getElementById('btn-up'), dn = document.getElementById('btn-down');
+    up.addEventListener('pointerdown', () => moveInput.y = 1);
+    up.addEventListener('pointerup', () => moveInput.y = 0);
+    dn.addEventListener('pointerdown', () => moveInput.y = -1);
+    dn.addEventListener('pointerup', () => moveInput.y = 0);
+  })();
+
+  /* Coming Soon Popup */
+  function openSoon(title, desc, phase) {
+    document.getElementById('soon-title').textContent = title;
+    document.getElementById('soon-desc').textContent = desc;
+    document.getElementById('soon-phase').textContent = phase || 'Próximamente';
+    document.getElementById('soon-modal').classList.add('open');
+  }
+  function closeSoon() { document.getElementById('soon-modal').classList.remove('open'); }
+
+  /* Interactive Controls Test Pad + Grid Sheet */
+  let activeTool = 'Select';
+  const part = { x: 0, y: 0, rot: 0, scale: 1, camX: 0, camY: 0 };
+
+  function pickTool(btn, name) {
+    activeTool = name;
+    document.querySelectorAll('.ctrl-tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('joy-readout').textContent = 'Herramienta: ' + name + ' (arrastra en la cuadrícula)';
+    drawGridSheet();
+  }
+
+  function drawGridSheet() {
+    const c = document.getElementById('grid-canvas');
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth || 320, h = c.clientHeight || 148;
+    if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#16171A';
+    ctx.fillRect(0, 0, w, h);
+
+    const step = 22;
+    const ox = ((part.camX % step) + step) % step;
+    const oy = ((part.camY % step) + step) % step;
+    ctx.strokeStyle = '#26282E';
+    ctx.lineWidth = 1;
+    for (let x = ox; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = oy; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    ctx.save();
+    ctx.translate(w / 2 + part.x + part.camX, h / 2 + part.y + part.camY);
+    ctx.rotate(part.rot);
+    const s = 34 * part.scale;
+    ctx.fillStyle = activeTool === 'Select' ? '#335FFF' : activeTool === 'Move' ? '#22C55E' : activeTool === 'Rotate' ? '#F59E0B' : '#A855F7';
+    ctx.fillRect(-s / 2, -s / 2, s, s);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-s / 2, -s / 2, s, s);
+    ctx.restore();
+  }
+
+  (function initGridSheet() {
+    const c = document.getElementById('grid-canvas');
+    if (!c) return;
+    let dragging = false, lx = 0, ly = 0;
+    c.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      if (activeTool === 'Move' || activeTool === 'Select') { part.x += dx; part.y += dy; }
+      else if (activeTool === 'Rotate') { part.rot += dx * 0.03; }
+      else if (activeTool === 'Scale') { part.scale = Math.max(0.5, Math.min(2.2, part.scale + dx * 0.01)); }
+      drawGridSheet();
+    });
+    c.addEventListener('pointerup', () => { dragging = false; });
+    drawGridSheet();
+  })();
+
+  (function initJoystick() {
+    const pad = document.getElementById('joy-pad');
+    const knob = document.getElementById('joy-knob');
+    const out = document.getElementById('joy-readout');
+    if (!pad) return;
+    let active = false;
+    function move(clientX, clientY) {
+      const r = pad.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = clientX - cx, dy = clientY - cy;
+      const max = 24, dist = Math.hypot(dx, dy);
+      if (dist > max) { dx = dx / dist * max; dy = dy / dist * max; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      part.camX -= dx * 0.12;
+      part.camY -= dy * 0.12;
+      drawGridSheet();
+      out.textContent = `Cámara · X: ${(dx / max).toFixed(2)}, Y: ${(-dy / max).toFixed(2)}`;
+    }
+    pad.addEventListener('pointerdown', e => { active = true; pad.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); });
+    pad.addEventListener('pointermove', e => { if (active) move(e.clientX, e.clientY); });
+    pad.addEventListener('pointerup', () => { active = false; knob.style.transform = 'translate(0,0)'; });
+  })();
+
+  /* Interactive 3D Wave Mesh Background (Diagonal Ridge + Electric Blue Glow matching screenshot) */
+  (function initWaveBg() {
+    const canvas = document.getElementById('wave-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let t = 0, mx = 0, my = 0;
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+    canvas.addEventListener('pointermove', e => {
+      mx = (e.clientX / window.innerWidth - 0.5) * 1.4;
+      my = (e.clientY / window.innerHeight - 0.5) * 0.8;
+    });
+    function frame() {
+      if (document.getElementById('signin-screen').classList.contains('hide')) return;
+      const w = canvas.width, h = canvas.height;
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#0C0D10');
+      bg.addColorStop(0.45, '#0F1219');
+      bg.addColorStop(1, '#12203E');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      /* Diagonal electric blue ridge glow (top-right + mid-left valley) */
+      const g1 = ctx.createRadialGradient(w * 0.88, h * 0.25, 10, w * 0.82, h * 0.35, w * 0.52);
+      g1.addColorStop(0, 'rgba(95, 165, 255, 0.58)');
+      g1.addColorStop(0.4, 'rgba(45, 105, 230, 0.24)');
+      g1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, w, h);
+
+      const g2 = ctx.createRadialGradient(w * 0.22, h * 0.66, 10, w * 0.25, h * 0.68, w * 0.42);
+      g2.addColorStop(0, 'rgba(75, 145, 255, 0.35)');
+      g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, w, h);
+
+      t += 0.014;
+      const cols = 44, rows = 28;
+      const pts = [];
+
+      for (let z = 0; z < rows; z++) {
+        pts[z] = [];
+        for (let x = 0; x < cols; x++) {
+          const nx = (x / cols) - 0.5;
+          const wx = nx * 44 + mx * 2;
+          const wz = z * 0.72 + 1.25;
+          /* Diagonal upward slope toward top-right matching screenshot */
+          const slope = -nx * 5.4;
+          const wave = Math.sin(x * 0.22 + t) * 0.7 + Math.cos(z * 0.3 + t * 0.75) * 0.55 + Math.sin((x - z) * 0.14 + t * 0.5) * 0.45;
+          const wy = slope + wave + my * 0.9 + 2.3;
+          const f = (Math.max(w, h) * 0.78) / wz;
+          pts[z][x] = [w * 0.5 + wx * f, h * 0.28 + wy * f, wz];
+        }
+      }
+
+      ctx.lineWidth = 0.95;
+      for (let z = 0; z < rows; z++) {
+        const alpha = Math.max(0.08, 0.48 - z * 0.014);
+        ctx.strokeStyle = `rgba(130, 185, 255, ${alpha})`;
+        ctx.beginPath();
+        for (let x = 0; x < cols; x++) {
+          const p = pts[z][x];
+          if (x === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.stroke();
+      }
+      for (let x = 0; x < cols; x++) {
+        ctx.strokeStyle = 'rgba(130, 185, 255, 0.24)';
+        ctx.beginPath();
+        for (let z = 0; z < rows; z++) {
+          const p = pts[z][x];
+          if (z === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.stroke();
+      }
+
+      for (let z = 0; z < rows; z++) {
+        const alpha = Math.max(0.12, 0.78 - z * 0.024);
+        const r = Math.max(0.75, 1.9 - z * 0.045);
+        ctx.fillStyle = `rgba(215, 235, 255, ${alpha})`;
+        for (let x = 0; x < cols; x++) {
+          const p = pts[z][x];
+          if (p[0] > -10 && p[0] < w + 10 && p[1] > -10 && p[1] < h + 10) {
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
+  /* Cinematic Splash Floating 3D Wireframe Objects */
+  (function initSplash3D() {
+    const c = document.getElementById('splash-canvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    let t = 0;
+    function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+    resize();
+    const objs = [
+      { bx: -4.4, by: -1.2, bz: 5.0, s: 0.65, sp: 0.7 },
+      { bx: 4.5, by: 1.0, bz: 5.4, s: 0.75, sp: -0.6 },
+      { bx: -3.2, by: 1.6, bz: 6.2, s: 0.5, sp: 0.85 },
+      { bx: 3.1, by: -1.7, bz: 4.6, s: 0.48, sp: -0.75 },
+      { bx: 0.4, by: -2.4, bz: 6.8, s: 0.42, sp: 0.5 }
+    ];
+    const verts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    function loop() {
+      if (document.getElementById('splash').classList.contains('hide')) return;
+      const w = c.width, h = c.height;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, w, h);
+      t += 0.022;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.2;
+      objs.forEach((o, i) => {
+        const a = t * o.sp + i;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const fy = o.by + Math.sin(t * 1.3 + i * 1.7) * 0.35;
+        const pv = verts.map(v => {
+          const rx = v[0] * ca - v[2] * sa;
+          const rz = v[0] * sa + v[2] * ca;
+          const ry = v[1] * ca - rz * sa * 0.5;
+          const f = (Math.max(w, h) * 0.72) / Math.max(1.5, o.bz + rz * o.s);
+          return [w * 0.5 + (o.bx + rx * o.s) * f, h * 0.5 + (fy + ry * o.s) * f];
+        });
+        ctx.beginPath();
+        edges.forEach(e => { ctx.moveTo(pv[e[0]][0], pv[e[0]][1]); ctx.lineTo(pv[e[1]][0], pv[e[1]][1]); });
+        ctx.stroke();
+      });
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+
+  /* Create One -> Return to App -> Slide Out QR & Random Code */
+  let openedCreateOne = false;
+  function markCreateOne() { openedCreateOne = true; }
+  function revealQrPanel() {
+    if (openedCreateOne) {
+      openedCreateOne = false;
+      document.getElementById('signin-card').classList.add('expanded');
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revealQrPanel(); });
+  window.addEventListener('focus', revealQrPanel);
+
+  function regenCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const pick = () => chars[Math.floor(Math.random() * chars.length)];
+    document.getElementById('random-code').textContent = `${pick()}${pick()}${pick()}-${pick()}${pick()}${pick()}`;
+  }
+
+  /* Live Theme, Tour Banner & FPS Counter */
+  function setTheme(theme) {
+    document.body.classList.remove('theme-oled', 'theme-slate');
+    if (theme === 'oled') document.body.classList.add('theme-oled');
+    if (theme === 'slate') document.body.classList.add('theme-slate');
+    localStorage.setItem('fe_theme', theme);
+  }
+  const savedTheme = localStorage.getItem('fe_theme');
+  if (savedTheme) { setTheme(savedTheme); document.getElementById('theme-select').value = savedTheme; }
+
+  function toggleTour(btn) {
+    btn.classList.toggle('on');
+    const b = document.getElementById('tour-banner');
+    if (b) b.style.display = btn.classList.contains('on') ? 'flex' : 'none';
+  }
+
+  let fpsOn = false, fpsFrames = 0, fpsLast = performance.now();
+  function toggleFps(btn) {
+    fpsOn = !fpsOn;
+    btn.classList.toggle('on', fpsOn);
+    document.getElementById('fps-badge').classList.toggle('show', fpsOn);
+    if (fpsOn) requestAnimationFrame(fpsTick);
+  }
+  function fpsTick(now) {
+    if (!fpsOn) return;
+    fpsFrames++;
+    if (now - fpsLast >= 500) {
+      const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+      document.getElementById('fps-badge').textContent = fps + ' FPS';
+      fpsFrames = 0; fpsLast = now;
+    }
+    requestAnimationFrame(fpsTick);
+  }
+
+  /* Background Music Controller */
+  const bgm = document.getElementById('bgm-audio');
+  let bgmMuted = false;
+  function startBgm() {
+    if (!bgm || bgmMuted) return;
+    bgm.volume = 0.55;
+    bgm.play().catch(() => {});
+  }
+  function toggleBgm() {
+    bgmMuted = !bgmMuted;
+    if (bgmMuted) { bgm.pause(); document.getElementById('bgm-toggle').textContent = '🔇 Silencio'; }
+    else { bgm.play().catch(() => {}); document.getElementById('bgm-toggle').textContent = '🔊 Música'; }
+  }
+  function setBgmVol(v) { if (bgm) bgm.volume = Math.max(0, Math.min(1, v / 100)); }
+  document.addEventListener('pointerdown', startBgm, { once: true });
+
+  /* Cinematic Startup Splash -> Sign-In Screen */
+  window.addEventListener('load', () => {
+    startBgm();
+    setTimeout(() => {
+      document.getElementById('splash').classList.add('hide');
+    }, 2200);
+  });
+</script>
+</body>
+</html>
